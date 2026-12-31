@@ -27,7 +27,7 @@ export function useZuluClock(): { dtg: string; clock: string } {
 
 export function RadarMark(props: { size?: number }): JSX.Element {
   const size = props.size ?? 36
-  return <img className="radar-mark" src="/firecontrol.png" width={size} height={size} alt="" />
+  return <img className="radar-mark" src={`${import.meta.env.BASE_URL}firecontrol.png`} width={size} height={size} alt="" />
 }
 
 export function StationIdentity(props: {
