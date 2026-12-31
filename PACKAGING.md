@@ -1,10 +1,12 @@
 # Fire Control V10.2 — packaging and run guide
 
-This note covers how Fire Control is built, how to run the browser station, and how a Windows desktop executable and installer are meant to be produced. Builder notes for the station itself are in [BUILD.md](BUILD.md).
+This note covers how Fire Control is built, how to run the browser station, and how the Windows installer and desktop executable are produced. Builder notes for the station itself are in [BUILD.md](BUILD.md).
 
 Repository: [https://github.com/3291fc-eng/fire-control](https://github.com/3291fc-eng/fire-control)
 
 Release name: **FireControl - V10.2**
+
+V10.2 is on the default branch `cursor/submarine-fire-control-sim-7805`.
 
 ## Language and toolchain
 
@@ -23,14 +25,13 @@ There is no backend. Drill state, settings, and custom drills stay in the browse
 - npm 10 or newer
 - A current desktop browser (Chrome, Edge, Firefox)
 
-A native Windows toolchain is required only when building the desktop executable and installer, once those projects are in the tree.
+The published Windows installer does not need Node.js or npm. A native Windows toolchain is required only when rebuilding the installer or the desktop executable from source.
 
 ## Run the browser station
 
 ```bash
 git clone https://github.com/3291fc-eng/fire-control.git
 cd fire-control
-git checkout cursor/console-theme-merge-0b38   # until this work is merged
 npm install
 npm run dev
 ```
@@ -60,63 +61,63 @@ npm run build
 
 Static files land in `dist/`, including `index.html`, the hashed JavaScript and CSS bundles, and the radar icons from `public/`. Any static host can serve that folder. If the host is not Vite preview, configure it to serve `index.html` for `/`.
 
-Published V10.2 web and source archives (these names exist on the GitHub release):
+Published V10.2 archives and the Windows installer (these names exist on the GitHub release):
 
 | Artefact | Status | Filename |
 | --- | --- | --- |
 | Source archive | Published | `FireControl-V10.2-source.zip` |
 | Production web archive | Published | `FireControl-V10.2-web.zip` |
+| Windows installer | Published | `FireControl-10.2.0-Setup.exe` |
 
 Release: [https://github.com/3291fc-eng/fire-control/releases/tag/v10.2](https://github.com/3291fc-eng/fire-control/releases/tag/v10.2)
 
-## Desktop executable and installer
+Installer download: [https://github.com/3291fc-eng/fire-control/releases/download/v10.2/FireControl-10.2.0-Setup.exe](https://github.com/3291fc-eng/fire-control/releases/download/v10.2/FireControl-10.2.0-Setup.exe)
 
-A Windows desktop executable and a Windows installer are planned so the station can be installed and opened without a separate browser session. Those projects are **not in this tree yet**. Do not treat any executable or setup filename as final until the files exist.
+Installer source: [PR #3](https://github.com/3291fc-eng/fire-control/pull/3)
 
-### Intended layout
+## Windows installer
 
-Until the packaging work lands, the expected layout is:
+The Windows installer exists. Download `FireControl-10.2.0-Setup.exe` from the link above. The installer project is in [PR #3](https://github.com/3291fc-eng/fire-control/pull/3).
+
+The current installer:
+
+- Does not need npm
+- Starts the station on port 1212
+- Opens the default browser
+
+Port 1212 must be free. `npm run dev` uses the same port.
+
+### Install and run
+
+1. Run `FireControl-10.2.0-Setup.exe` on Windows.
+2. Accept the install location offered by the installer, or choose another folder.
+3. Launch Fire Control from the Start menu or desktop shortcut created by the installer.
+4. Confirm the station starts on port 1212 and the default browser opens the painted Fire Control menu, not a blank page.
+5. Uninstall from Windows Settings → Apps, or from the uninstall entry created by the installer.
+
+## Desktop executable
+
+A separate desktop-window executable is still pending. Do not treat any desktop `.exe` filename as final until that artefact exists.
+
+| Artefact | Status | Filename |
+| --- | --- | --- |
+| Desktop-window executable | **Pending** | *(not built yet)* |
+| Windows installer | Published | `FireControl-10.2.0-Setup.exe` |
+
+### Layout
 
 | Path | Role | Status |
 | --- | --- | --- |
 | `dist/` | Vite production build of the station | Produced by `npm run build` |
-| `electron/` or `src-tauri/` | Desktop shell that loads the production station | **Pending** — neither directory is present |
-| `installer/` | Windows installer project | **Pending** — directory is not present |
+| `installer/` | Windows installer project | In [PR #3](https://github.com/3291fc-eng/fire-control/pull/3); not on the default branch yet |
+| `electron/` or `src-tauri/` | Desktop shell that loads the production station in its own window | **Pending** — neither directory is present |
 
-If a later commit adds `electron/`, `src-tauri/`, `installer/`, or equivalent packaging files, follow the scripts and output names in those directories and replace the pending rows below with the real artefact names.
-
-### Intended build order
-
-1. Build the station: `npm install` then `npm run build`, producing `dist/`.
-2. Build the desktop shell against that `dist/` output. The shell should open Fire Control as a local window, using the same station files as the browser build.
-3. Build the installer from the desktop output so a Windows machine can install, launch, and uninstall Fire Control.
-
-Exact commands belong with the desktop and installer projects. They are not listed here while those projects are absent.
-
-### Pending Windows artefacts
-
-Fill the filename column only after the files exist. Do not invent names.
-
-| Artefact | Status | Filename |
-| --- | --- | --- |
-| Desktop executable | **Pending** | *(not built yet)* |
-| Windows installer | **Pending** | *(not built yet)* |
-
-### Intended install and run
-
-Once the installer exists:
-
-1. Run the installer on Windows.
-2. Accept the install location offered by the installer, or choose another folder.
-3. Launch Fire Control from the Start menu or desktop shortcut created by the installer.
-4. Confirm the first screen is the painted Fire Control menu, not a blank window.
-5. Uninstall from Windows Settings → Apps, or from the uninstall entry created by the installer.
-
-Until the installer is published, run the station in the browser as described above.
+When the desktop-window executable lands, record its real filename in the table above.
 
 ## Checks after a packaging change
 
 1. `npm run build` succeeds and `dist/` contains `index.html`.
 2. The station serves on port 1212 (`npm run dev` or `npm run preview`).
 3. First load shows the Fire Control menu, radar mark, and Zulu clock.
-4. If a desktop executable or installer has been added, record its real filename in the table above and confirm the installed station opens on the same menu.
+4. The published installer starts the station on port 1212 and opens the default browser, without npm.
+5. If a desktop-window executable has been added, record its real filename and confirm it opens on the same menu.
