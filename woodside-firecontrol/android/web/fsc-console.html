@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#070c13">
+<title>FSC CONSOLE // AIR &amp; SPACE SURVEILLANCE</title>
+<style>
+  :root{
+    --bg:#070c13;--panel:#0d1622;--panel2:#121e2d;--line:#1f364b;--line2:#2b4766;
+    --txt:#cfe2ef;--txt2:#9bbcd2;--dim:#6f90a8;--faint:#3d566b;
+    --green:#3dff7a;--amber:#f2b632;--red:#ff4d4d;--cyan:#6fd0ff;--blue:#6fb3e8;
+    --magenta:#ff5cf0;--neu:#62f29a;--unk:#ffe14d;--sus:#ff9a3d;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);overflow:hidden;
+    font-family:"Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace;font-size:12px}
+  #app{display:grid;grid-template-rows:auto auto auto auto 1fr auto;height:100%}
+  .classbar{background:#16324d;color:#dcebf5;text-align:center;font-weight:700;letter-spacing:.06em;padding:3px;font-size:11px}
+  header{display:flex;align-items:center;gap:14px;padding:7px 12px}
+  .brand{font-size:21px;font-weight:700;color:#f4f9fc;letter-spacing:.04em;line-height:1}
+  .brand small{font-size:11px;color:var(--txt2);font-weight:700}
+  .sub{font-size:10px;color:var(--txt2)}
+  .tiles{display:flex;gap:6px;margin-left:auto}
+  .tile{background:var(--panel);border:1px solid var(--line);padding:3px 9px;text-align:center;min-width:62px}
+  .tile .v{font-size:17px;font-weight:700;line-height:1.1}
+  .tile .c{font-size:9px;color:var(--txt2)}
+  .clock{text-align:right;min-width:150px}
+  .clock .z{font-size:17px;font-weight:700;color:#f4f9fc}
+  .clock .l{font-size:10px;color:var(--dim)}
+  .tabs{display:flex;gap:2px;background:var(--panel2);padding:4px 10px;border-top:1px solid var(--line)}
+  .tab{padding:5px 16px;font-size:12px;font-weight:700;color:var(--txt2);background:var(--panel);
+    border:1px solid var(--line);cursor:pointer;letter-spacing:.04em}
+  .tab.on{background:var(--line);color:#fff;border-color:var(--cyan)}
+  .sensorbar{display:flex;gap:2px;align-items:center;background:var(--panel2);padding:3px 10px;font-size:10px;color:var(--txt2);border-top:1px solid var(--line)}
+  .led{padding:1px 5px}
+  main{display:grid;grid-template-columns:1fr 360px;min-height:0}
+  #scopewrap{position:relative;background:#010705;min-height:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+  .side{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .inspector{padding:8px;border-bottom:1px solid var(--line)}
+  .ins-cs{font-size:22px;font-weight:700;line-height:1}
+  .ins-sub{font-size:10px;color:var(--dim);margin:2px 0 6px}
+  .grid2{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:11px}
+  .grid2 .k{color:var(--dim)}
+  .grid2 .val{color:#fff}
+  .store{flex:1;overflow:auto;min-height:0}
+  table{width:100%;border-collapse:collapse;font-size:11px}
+  th{position:sticky;top:0;background:var(--panel2);color:var(--amber);text-align:left;padding:4px 6px;font-size:10px;border-bottom:1px solid var(--line)}
+  td{padding:2px 6px;border-bottom:1px solid #0e1824;white-space:nowrap}
+  tr.sel td{background:var(--line)}
+  tr:hover td{background:#132032;cursor:pointer}
+  footer{display:flex;align-items:center;gap:10px;background:var(--panel2);border-top:1px solid var(--line);padding:4px 10px;font-size:10px;color:var(--dim)}
+  footer .controls{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+  button{background:var(--panel);color:var(--txt);border:1px solid var(--line);padding:3px 8px;font:inherit;font-size:11px;cursor:pointer}
+  button:hover{background:var(--panel2)}
+  button.on{background:var(--line2);color:#fff;border-color:var(--cyan)}
+  .exrow{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+  h4{margin:6px 0 2px;color:var(--amber);font-size:11px;letter-spacing:.05em}
+  @media (max-width:820px){ main{grid-template-columns:1fr} .side{display:none} .tiles .tile:nth-child(n+5){display:none} }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="classbar" id="classbar">OPEN-SOURCE DATA // NOT A MOD OR RAF SYSTEM // NOT FOR OPERATIONAL OR AIR-SAFETY USE // ADS-B / MLAT FUSION</div>
+  <header>
+    <div>
+      <div class="brand">FSC <small>CONSOLE</small></div>
+      <div class="sub" id="unit">FUSION SURVEILLANCE CONSOLE (NOTIONAL) // AIR &amp; SPACE PICTURE</div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <div class="clock"><div class="z" id="dtg">----Z</div><div class="l" id="local"></div></div>
+  </header>
+  <div class="tabs" id="tabbar">
+    <div class="tab on" data-tab="PPI">01 PPI</div>
+    <div class="tab" data-tab="EXERCISE">02 EXERCISE</div>
+    <div class="tab" data-tab="SPACE">03 SPACE</div>
+  </div>
+  <div class="sensorbar" id="sensorbar"><b style="color:var(--amber)">SENSOR&nbsp;CHAIN</b></div>
+  <main>
+    <div id="scopewrap"><canvas id="ppi"></canvas></div>
+    <div class="side" id="side"></div>
+  </main>
+  <footer>
+    <span id="footLeft">RANGE <b id="rngTxt" style="color:#fff">80 NM</b></span>
+    <span class="pill" id="cursor"></span>
+    <div class="controls" id="footControls"></div>
+  </footer>
+</div>
+<script>
+"use strict";
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+window.onerror=function(m,s,l,c){ try{ console.error("FSC",m,l+":"+c); }catch(_){} };
+const NM_PER_RAD=3440.065,D2R=Math.PI/180,R2D=180/Math.PI,KM_NM=0.539957;
+const RANGES=[10,25,40,60,80,120,180,250,350,500];
+const cv=document.getElementById("ppi"),ctx=cv.getContext("2d");
+let W=0,H=0,DPR=1,cx=0,cy=0,R=0;
+let site={lat:52.278,lon:-0.835,label:"NN3 8RF"},range=80,sweepRpm=12;
+let mapData=null,tracks=new Map(),selected=null,counts={},feeds=[],spaceWx={};
+let sweep=0,lastT=performance.now();
+let TAB="PPI";
+const opts={sweepOn:true,phosphor:true,horizon:false,trails:true,labels:true};
+
+/* ===== projection: azimuthal equidistant about the site ===== */
+function fwd(lat,lon){
+  const la=lat*D2R,lo=lon*D2R,la0=site.lat*D2R,lo0=site.lon*D2R,dlon=lo-lo0;
+  const c=Math.max(-1,Math.min(1,Math.sin(la0)*Math.sin(la)+Math.cos(la0)*Math.cos(la)*Math.cos(dlon)));
+  const ang=Math.acos(c); if(ang<1e-9)return[0,0];
+  const k=ang/Math.sin(ang);
+  return [k*Math.cos(la)*Math.sin(dlon)*NM_PER_RAD,
+          k*(Math.cos(la0)*Math.sin(la)-Math.sin(la0)*Math.cos(la)*Math.cos(dlon))*NM_PER_RAD];
+}
+const scale=()=>R/Math.max(1,range);
+const sx=x=>cx+x*scale(),sy=y=>cy-y*scale();
+function gcDist(lat1,lon1,lat2,lon2){ const dla=(lat2-lat1)*D2R,dlo=(lon2-lon1)*D2R,a=Math.sin(dla/2)**2+Math.cos(lat1*D2R)*Math.cos(lat2*D2R)*Math.sin(dlo/2)**2; return 2*NM_PER_RAD*Math.asin(Math.min(1,Math.sqrt(a))); }
+function destPoint(lat,lon,distDeg,brg){ const dr=distDeg*D2R,la1=lat*D2R,br=brg*D2R;
+  const la2=Math.asin(Math.sin(la1)*Math.cos(dr)+Math.cos(la1)*Math.sin(dr)*Math.cos(br));
+  const lo2=lon*D2R+Math.atan2(Math.sin(br)*Math.sin(dr)*Math.cos(la1),Math.cos(dr)-Math.sin(la1)*Math.sin(la2));
+  return [la2*R2D,((lo2*R2D+540)%360)-180]; }
+
+/* ===== recognition & helpers (public-data heuristics, not IFF) ===== */
+function ident(t){
+  if(t.ex) return {c:"#ff6a00",s:"EXER"};
+  if(t.hostile) return {c:"var(--red)",s:"HOS"};
+  if(t.friend) return {c:"var(--cyan)",s:"FRD"};
+  if(t.em) return {c:"var(--red)",s:"EMG"};
+  if(t.wa) return {c:"var(--cyan)",s:"WCH"};
+  if(t.ml) return {c:"var(--amber)",s:"MIL"};
+  if(t.gnd) return {c:"var(--dim)",s:"GND"};
+  const a=t.al; if(a==null) return {c:"var(--neu)",s:"NEU"};
+  const col=a<2000?"#2bd96a":a<10000?"#3dff7a":a<20000?"#86ffb4":a<30000?"#b7ffd6":"#e8fff1";
+  return {c:col,s:"NEU"};
+}
+function angels(a,gnd){ if(gnd)return"GND"; if(a==null)return"---"; return a<1000?("CHB "+Math.round(a/100)):("ANG "+Math.round(a/1000)); }
+function aspect(trk,brg){ if(trk==null||brg==null)return""; const o=Math.abs(((trk-(brg+180)+180)%360+360)%360-180); return o<=30?"HOT":o<=60?"FLANK":o<=110?"BEAM":"DRAG"; }
+function braaText(t){ if(t.rg==null||t.brg==null)return""; return String(Math.round(t.brg)).padStart(3,"0")+"/"+Math.round(t.rg)+" "+angels(t.al,t.gnd)+" "+aspect(t.tr,t.brg); }
+function trackQuality(t){ if(t.pt==null)return 0; const age=(Date.now()/1000)-t.pt; let q=age<6?6:age<12?5:age<25?4:age<45?3:age<90?2:1; return q; }
+function cpa(t){ if(t.x==null||t.gnd||!t.gs||t.tr==null||t.gs<40)return null; const a=t.tr*D2R,vx=t.gs/3600*Math.sin(a),vy=t.gs/3600*Math.cos(a); const tc=-(t.dx*vx+t.dy*vy)/(vx*vx+vy*vy); if(tc<=0)return null; return {d:Math.hypot(t.dx+vx*tc,t.dy+vy*tc),t:tc}; }
+
+/* ===== racetrack / loiter detection from client history ===== */
+function pattern(t){
+  const h=t.hist; if(!h||h.length<14)return "";
+  let turn=0,span=0; const n=h.length;
+  for(let i=2;i<n;i++){ const a1=Math.atan2(h[i-1][0]-h[i-2][0],h[i-1][1]-h[i-2][1]); const a2=Math.atan2(h[i][0]-h[i-1][0],h[i][1]-h[i-1][1]); let d=(a2-a1); while(d>Math.PI)d-=2*Math.PI; while(d<-Math.PI)d+=2*Math.PI; turn+=d; }
+  const dx=h[n-1][0]-h[0][0],dy=h[n-1][1]-h[0][1]; const net=Math.hypot(dx,dy);
+  let path=0; for(let i=1;i<n;i++) path+=Math.hypot(h[i][0]-h[i-1][0],h[i][1]-h[i-1][1]);
+  if(Math.abs(turn)>4.5 && net<path*0.35) return "ORBIT";
+  if(path<2 && !t.gnd) return "LOITER";
+  return "";
+}
+
+/* ===== data ===== */
+async function getJSON(p){ const r=await fetch(p,{cache:"no-store"}); return r.json(); }
+async function loadMap(){ try{ mapData=await getJSON("/api/map"); }catch(e){} }
+async function loadPicture(){
+  try{
+    const p=await getJSON("/api/picture");
+    site=p.site; if(TAB!=="EXERCISE"){ range=p.range; } sweepRpm=p.sweep_rpm||12; counts=p.counts||{}; feeds=p.feeds||[];
+    const live=new Set();
+    for(const r of (p.tracks||[])){
+      live.add(r.hx);
+      let t=tracks.get(r.hx);
+      if(!t){ t={hx:r.hx,hist:[],lvl:0,first:Date.now()/1000}; tracks.set(r.hx,t); }
+      const hadPos=t.x!=null;
+      Object.assign(t,r);
+      if(r.la!=null){ const xy=fwd(r.la,r.lo); t.x=xy[0];t.y=xy[1];t.dx=xy[0];t.dy=xy[1];
+        t.hist.push([xy[0],xy[1]]); if(t.hist.length>60)t.hist.shift();
+        t.brg=(Math.atan2(xy[0],xy[1])*R2D+360)%360;
+        if(!hadPos && Date.now()/1000-t.first<4) t.popup=performance.now(); }
+    }
+    for(const hx of [...tracks.keys()]){ const t=tracks.get(hx); if(!live.has(hx)&&!t.ex) tracks.delete(hx); }
+    if(selected&&!tracks.has(selected)) selected=null;
+    renderSide();
+  }catch(e){}
+}
+async function loadSpaceWx(){ try{ const w=await getJSON("/api/weather"); spaceWx=w.spacewx||w.space||{}; }catch(e){} }
+
+/* ===== resize (window-derived; robust in every engine) ===== */
+function resize(){
+  const oh=id=>{ const e=typeof id==="string"?document.querySelector(id):id; return e?e.offsetHeight:0; };
+  const chrome=oh("#classbar")+oh("header")+oh("#tabbar")+oh("#sensorbar")+oh("footer");
+  const sideW=window.innerWidth>820?360:0;
+  const w=Math.max(280,window.innerWidth-sideW),h=Math.max(280,window.innerHeight-chrome);
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=Math.round(w);H=Math.round(h);
+  cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
+  cx=W/2;cy=H/2;R=Math.max(40,Math.min(W,H)/2-30);
+}
+try{ new ResizeObserver(resize).observe(document.getElementById("scopewrap")); }catch(e){}
+addEventListener("resize",resize); addEventListener("load",resize);
+[80,300,800,1600].forEach(ms=>setTimeout(resize,ms));
+
+/* ===== PPI render ===== */
+function niceStep(r){ for(const s of [1,2,2.5,5,10,20,25,50,100,200]) if(r/s<=5.5) return s; return 250; }
+function drawBezel(){
+  const g=ctx.createRadialGradient(cx,cy,R*0.05,cx,cy,R);
+  g.addColorStop(0,"#06241a");g.addColorStop(.7,"#04170f");g.addColorStop(1,"#010a07");
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.clip();ctx.fillStyle=g;ctx.fillRect(cx-R,cy-R,2*R,2*R);ctx.restore();
+  const step=niceStep(range);ctx.font="10px monospace";
+  for(let n=1;n*step<=range+0.1;n++){ const rr=n*step*scale(); if(rr>R)break;
+    const major=(n%2===0)||step>=50;ctx.strokeStyle=major?"#1f7a50":"#124a31";ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(cx,cy,rr,0,7);ctx.stroke();
+    ctx.fillStyle="#6f90a8";ctx.fillText(n*step,cx+rr*0.707+2,cy-rr*0.707-2); }
+  ctx.strokeStyle="rgba(15,90,54,.5)";
+  for(let b=0;b<360;b+=30){ ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.sin(b*D2R)*R,cy-Math.cos(b*D2R)*R);ctx.stroke(); }
+  ctx.strokeStyle="#1f7a50";ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();
+  ctx.fillStyle="#9bbcd2";ctx.lineWidth=1;ctx.font="9px monospace";ctx.textAlign="center";
+  for(let b=0;b<360;b+=5){ const major=b%30===0,ln=major?10:(b%10===0?6:3),s=Math.sin(b*D2R),c=Math.cos(b*D2R);
+    ctx.strokeStyle=major?"#9bbcd2":"#6f90a8";ctx.beginPath();ctx.moveTo(cx+s*(R+3),cy-c*(R+3));ctx.lineTo(cx+s*(R+3+ln),cy-c*(R+3+ln));ctx.stroke();
+    if(major) ctx.fillText(String(b).padStart(3,"0"),cx+s*(R+20),cy-c*(R+20)+3); }
+  ctx.textAlign="left";
+  ctx.strokeStyle="#cfe2ef";ctx.beginPath();ctx.moveTo(cx-6,cy);ctx.lineTo(cx+6,cy);ctx.moveTo(cx,cy-6);ctx.lineTo(cx,cy+6);ctx.stroke();
+}
+function drawMap(){
+  if(!mapData)return;
+  const dl=(arr,col,dash)=>{ ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash(dash||[]);
+    for(const f of arr){ ctx.beginPath(); for(let i=0;i<f.length;i+=2){ const xy=fwd(f[i],f[i+1]);i?ctx.lineTo(sx(xy[0]),sy(xy[1])):ctx.moveTo(sx(xy[0]),sy(xy[1]));} ctx.stroke(); } ctx.setLineDash([]); };
+  dl(mapData.border,"rgba(33,112,74,.5)");
+  dl(mapData.coast,"rgba(71,201,138,.6)");
+  if(range<=250) for(const a of (mapData.airspace||[])){ const cat=a[1],danger=(cat==="DANGER"||cat==="RESTRICT");
+    ctx.strokeStyle=danger?"rgba(255,120,90,.5)":"rgba(90,140,220,.3)";ctx.lineWidth=1;ctx.setLineDash(danger?[]:[5,4]);
+    ctx.beginPath();const f=a[2];for(let i=0;i<f.length;i+=2){ const xy=fwd(f[i],f[i+1]);i?ctx.lineTo(sx(xy[0]),sy(xy[1])):ctx.moveTo(sx(xy[0]),sy(xy[1]));}ctx.closePath();ctx.stroke();ctx.setLineDash([]); }
+  if(range<=120) for(const ap of (mapData.airports||[])){ const xy=fwd(ap[1],ap[2]),X=sx(xy[0]),Y=sy(xy[1]); if(Math.hypot(X-cx,Y-cy)>R)continue;
+    ctx.strokeStyle=ap[4]?"#b98a1e":"#58d096";ctx.lineWidth=1;ctx.beginPath();ctx.arc(X,Y,ap[3]>=3?4:2.5,0,7);ctx.stroke();
+    if(ap[3]>=3&&range<=80){ ctx.fillStyle="#3aa890";ctx.font="9px monospace";ctx.fillText(ap[0],X+6,Y-4);} }
+}
+function drawSweep(){
+  if(!opts.sweepOn)return;
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.clip();ctx.translate(cx,cy);ctx.rotate(sweep*D2R);
+  if(ctx.createConicGradient){ const g=ctx.createConicGradient(-Math.PI/2,0,0);
+    g.addColorStop(0,"rgba(125,255,178,.45)");g.addColorStop(0.12,"rgba(125,255,178,0)");g.addColorStop(1,"rgba(125,255,178,0)");
+    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,R,-Math.PI/2,-Math.PI/2+Math.PI*0.75,false);ctx.closePath();ctx.fill(); }
+  ctx.strokeStyle="rgba(125,255,178,.9)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-R);ctx.stroke();
+  ctx.restore();
+}
+function activeTracks(){ return [...tracks.values()].filter(t=> TAB==="EXERCISE" ? t.ex : !t.ex); }
+function drawTracks(dt){
+  const sc=scale(),flash=(performance.now()/300|0)%2,nowm=performance.now();
+  const list=activeTracks();
+  for(const t of list){ if(t.x==null)continue;
+    if(!t.gnd&&t.gs&&t.tr!=null){ const d=t.gs*dt/3600; t.dx+=Math.sin(t.tr*D2R)*d; t.dy+=Math.cos(t.tr*D2R)*d; }
+    if(opts.phosphor&&opts.sweepOn){ const delta=((sweep-t.brg)%360+360)%360; t.lvl=delta<6?1:Math.max(t.lvl-dt*(sweepRpm/60),0.18); } else t.lvl=1;
+  }
+  const near=list.filter(t=>t.x!=null).sort((a,b)=>(a.rg||9e9)-(b.rg||9e9));
+  const labelSet=new Set(near.slice(0,34).map(t=>t.hx));
+  for(const t of list){ if(t.x==null)continue;
+    const X=sx(t.dx),Y=sy(t.dy); if(Math.hypot(X-cx,Y-cy)>R+6)continue;
+    const id=ident(t); let a=t.lvl;
+    if(opts.horizon&&!t.gnd&&t.al!=null){ const hor=1.23*Math.sqrt(Math.max(0,t.al))+40; if((t.rg||0)>hor)a*=0.25; }
+    if((t.em||t.hostile)&&flash)a=1;
+    // pop-up ring for freshly-appeared tracks
+    if(t.popup){ const age=(nowm-t.popup)/1000; if(age<2){ ctx.strokeStyle=id.c;ctx.globalAlpha=(1-age/2)*0.8;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X,Y,6+age*22,0,7);ctx.stroke(); } else t.popup=0; }
+    ctx.globalAlpha=Math.max(0.12,a);
+    if(opts.trails&&t.hist.length>1){ ctx.strokeStyle=id.c;ctx.globalAlpha=Math.max(0.05,a*0.3);ctx.lineWidth=1;ctx.beginPath();
+      for(let i=0;i<t.hist.length;i++){ const X2=sx(t.hist[i][0]),Y2=sy(t.hist[i][1]);i?ctx.lineTo(X2,Y2):ctx.moveTo(X2,Y2);} ctx.lineTo(X,Y);ctx.stroke();ctx.globalAlpha=Math.max(0.12,a); }
+    if(!t.gnd&&t.gs&&t.tr!=null){ const d=t.gs/60*sc;ctx.strokeStyle=id.c;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(X+Math.sin(t.tr*D2R)*d,Y-Math.cos(t.tr*D2R)*d);ctx.stroke(); }
+    ctx.strokeStyle=id.c;ctx.fillStyle=id.c;ctx.lineWidth=t.hx===selected?2:1;const s=5.5;
+    if(t.gnd){ ctx.beginPath();ctx.arc(X,Y,2.4,0,7);ctx.fill(); }
+    else if(t.em||t.hostile){ ctx.beginPath();ctx.moveTo(X,Y-s-1);ctx.lineTo(X+s+1,Y+s);ctx.lineTo(X-s-1,Y+s);ctx.closePath(); t.hostile?ctx.stroke():ctx.fill(); }
+    else if(t.friend){ ctx.beginPath();ctx.arc(X,Y,s,Math.PI,0);ctx.stroke();ctx.fillRect(X-1.3,Y-1.3,2.6,2.6); }
+    else if(t.ml){ ctx.strokeRect(X-s,Y-s,2*s,2*s);ctx.fillRect(X-1.5,Y-1.5,3,3); }
+    else { ctx.beginPath();ctx.arc(X,Y,s,Math.PI,0);ctx.stroke();ctx.fillRect(X-1.3,Y-1.3,2.6,2.6); }
+    if(t.hx===selected){ ctx.strokeStyle="#fff";ctx.lineWidth=2;for(const[dx,dy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const bx=X+dx*9,by=Y+dy*9;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx-dx*5,by);ctx.moveTo(bx,by);ctx.lineTo(bx,by-dy*5);ctx.stroke();} }
+    if(opts.labels&&(labelSet.has(t.hx)||t.hx===selected||t.ml||t.em||t.hostile||t.friend||t.ex)){
+      ctx.globalAlpha=Math.max(0.5,a);ctx.fillStyle=id.c;ctx.font="9px monospace";
+      const cs=t.f||t.r||t.hx.toUpperCase();
+      const l2=(t.gnd?"GND":(t.al==null?"---":"F"+String(Math.round(t.al/100)).padStart(3,"0")))+(t.vr>300?" ↑":t.vr<-300?" ↓":"")+" "+(t.gs?Math.round(t.gs):"---");
+      ctx.fillText(cs,X+9,Y-3);ctx.fillText(l2,X+9,Y+7);
+      const pat=t.pat; if(pat){ ctx.fillStyle="#ffd24d";ctx.fillText(pat,X+9,Y+17); }
+    }
+    ctx.globalAlpha=1;
+  }
+}
+function drawHUD(){
+  ctx.fillStyle="#9bbcd2";ctx.font="10px monospace";ctx.textAlign="left";
+  const L=["RANGE SCALE "+range+" NM   RINGS "+niceStep(range)+" NM",
+           "SITE "+site.label+"   "+site.lat.toFixed(4)+" "+site.lon.toFixed(4),
+           "ANTENNA "+(opts.sweepOn?(sweepRpm.toFixed(1)+" RPM CW"):"STOPPED")+(opts.phosphor?"  PHOSPHOR":"")+(opts.horizon?"  HORIZON-MODEL":"")];
+  if(TAB==="EXERCISE") L[0]="*** EXERCISE *** SYNTHETIC TRACKS ONLY   RANGE "+range+" NM";
+  L.forEach((s,i)=>ctx.fillText(s,10,16+i*13));
+  const c=counts;ctx.textAlign="right";
+  const R1= TAB==="EXERCISE" ? ["EXERCISE SCENARIO: "+(EX.name||"NONE"),"SCORE "+EX.score+"   INTERCEPTS "+EX.kills] :
+    ["TRK "+(c.trk||0)+"  AIR "+(c.air||0)+"  MIL "+(c.mil||0)+"  EMG "+(c.emg||0),"SWEEP-GATED PHOSPHOR"];
+  R1.forEach((s,i)=>ctx.fillText(s,W-10,16+i*13));
+  ctx.textAlign="left";
+}
+
+/* ===== EXERCISE engine (synthetic, EXERCISE-marked, never the live feed) ===== */
+const EX={name:"",score:0,kills:0,on:false,t0:0,cap:null};
+let exSeq=0;
+function exSpawn(opt){ exSeq++; const hx="EX"+String(exSeq).padStart(4,"0");
+  const brg=opt.brg, rng=opt.rng; const xy=[Math.sin(brg*D2R)*rng,Math.cos(brg*D2R)*rng];
+  const ll=invfwd(xy[0],xy[1]);
+  const t={hx,ex:true,hostile:opt.hostile,friend:opt.friend,f:opt.cs,ty:opt.ty||"UNK",al:opt.al,gs:opt.gs,tr:opt.tr,
+    la:ll[0],lo:ll[1],x:xy[0],y:xy[1],dx:xy[0],dy:xy[1],hist:[],lvl:1,first:Date.now()/1000,pt:Date.now()/1000,gnd:false};
+  t.rg=Math.hypot(xy[0],xy[1]); t.brg=(Math.atan2(xy[0],xy[1])*R2D+360)%360;
+  tracks.set(hx,t); return t; }
+function invfwd(x,y){ // azimuthal equidistant inverse about site -> lat,lon
+  const c=Math.hypot(x,y)/NM_PER_RAD; if(c<1e-9)return[site.lat,site.lon];
+  const la0=site.lat*D2R,lo0=site.lon*D2R,sinc=Math.sin(c),cosc=Math.cos(c);
+  const lat=Math.asin(cosc*Math.sin(la0)+(y/NM_PER_RAD)*sinc*Math.cos(la0)/c);
+  const lon=lo0+Math.atan2(x/NM_PER_RAD*sinc,c*Math.cos(la0)*cosc-y/NM_PER_RAD*Math.sin(la0)*sinc);
+  return [lat*R2D,((lon*R2D+540)%360)-180]; }
+function exStart(name){
+  for(const hx of [...tracks.keys()]) if(tracks.get(hx).ex) tracks.delete(hx);
+  EX.name=name;EX.score=0;EX.kills=0;EX.on=true;EX.t0=performance.now();
+  range=120; TAB="EXERCISE";
+  if(name==="FOUR-SHIP RAID"){ for(let i=0;i<4;i++) exSpawn({brg:40+i*6,rng:95+i*4,al:28000-i*1500,gs:480,tr:220,cs:"RAID"+(i+1),ty:"UNK",hostile:true}); }
+  else if(name==="LOW FAST POP-UP"){ exSpawn({brg:150,rng:60,al:800,gs:540,tr:330,cs:"VAMPIRE",ty:"UNK",hostile:true}); }
+  else if(name==="STREAM + ESCORT"){ for(let i=0;i<3;i++) exSpawn({brg:300+i*3,rng:110,al:33000,gs:440,tr:120,cs:"HEAVY"+(i+1),ty:"IL76",hostile:true}); exSpawn({brg:305,rng:118,al:35000,gs:460,tr:120,cs:"ESCORT",ty:"FGHT",hostile:true}); }
+  // friendly CAP you vector
+  EX.cap=exSpawn({brg:260,rng:30,al:25000,gs:420,tr:90,cs:"VIPER1",ty:"EUFI",friend:true,hostile:false});
+  setFoot(); renderSide();
+}
+function exStop(){ EX.on=false; EX.name=""; for(const hx of [...tracks.keys()]) if(tracks.get(hx).ex) tracks.delete(hx); setFoot(); renderSide(); }
+function exVector(brg){ if(EX.cap){ EX.cap.tr=brg; EX.cap.cmdHdg=brg; } }
+function exTick(dt){
+  if(!EX.on)return;
+  for(const t of tracks.values()){ if(!t.ex)continue;
+    const d=t.gs*dt/3600; const a=t.tr*D2R; t.x+=Math.sin(a)*d; t.y+=Math.cos(a)*d; t.dx=t.x; t.dy=t.y;
+    t.rg=Math.hypot(t.x,t.y); t.brg=(Math.atan2(t.x,t.y)*R2D+360)%360; const ll=invfwd(t.x,t.y); t.la=ll[0];t.lo=ll[1]; t.pt=Date.now()/1000;
+    t.hist.push([t.x,t.y]); if(t.hist.length>60)t.hist.shift();
+  }
+  // scoring: CAP within 5 NM & 3000 ft of a hostile = intercept
+  if(EX.cap){ for(const t of tracks.values()){ if(!t.ex||!t.hostile||t.killed)continue;
+    const d=Math.hypot(t.x-EX.cap.x,t.y-EX.cap.y); const dz=Math.abs((t.al||0)-(EX.cap.al||0));
+    if(d<5&&dz<5000){ t.killed=true; t.hostile=false; t.friend=false; t.f=(t.f||"")+" SPLASH"; EX.kills++; EX.score+=100; setTimeout(()=>tracks.delete(t.hx),1500); } } }
+  // end when all hostiles intercepted
+  const rem=[...tracks.values()].filter(t=>t.ex&&t.hostile&&!t.killed).length;
+  if(rem===0&&EX.name){ EX.score+=Math.max(0,300-Math.round((performance.now()-EX.t0)/1000)); EX.name="ALL HOSTILES INTERCEPTED"; EX.on=false; }
+}
+
+/* ===== SPACE: near-earth SGP4 propagator (Spacetrack Report #3) ===== */
+const SGP={xke:0.0743669161,ck2:5.413080e-4,ck4:0.62098875e-6,qoms2t:1.88027916e-9,s:1.01222928,xkmper:6378.135,xj3:-0.253881e-5,ae:1.0,tothrd:2/3};
+function jdayFromEpoch(year,doy){ // Julian date of Jan 0.0 of year + doy
+  const a=Math.floor((year-1)/100),b=2-a+Math.floor(a/4);
+  const jd0=Math.floor(365.25*(year-1))+Math.floor(30.6001*14)+1720994.5+b+1; // Jan 1.0
+  return jd0-1+doy; }
+function jdayNow(d){ const y=d.getUTCFullYear(),m=d.getUTCMonth()+1,day=d.getUTCDate(); const A=Math.floor((14-m)/12),Y=y+4800-A,M=m+12*A-3;
+  let jdn=day+Math.floor((153*M+2)/5)+365*Y+Math.floor(Y/4)-Math.floor(Y/100)+Math.floor(Y/400)-32045;
+  const frac=(d.getUTCHours()-12)/24+d.getUTCMinutes()/1440+d.getUTCSeconds()/86400; return jdn+frac; }
+function gstime(jd){ const t=(jd-2451545.0)/36525.0; let g=67310.54841+(876600*3600+8640184.812866)*t+0.093104*t*t-6.2e-6*t*t*t; g=(g*D2R/240.0)%(2*Math.PI); if(g<0)g+=2*Math.PI; return g; }
+function parseTLE(name,l1,l2){
+  const yr=parseInt(l1.substring(18,20)); const year=yr<57?2000+yr:1900+yr; const doy=parseFloat(l1.substring(20,32));
+  const incl=parseFloat(l2.substring(8,16))*D2R, raan=parseFloat(l2.substring(17,25))*D2R;
+  const ecc=parseFloat("0."+l2.substring(26,33).trim()), argp=parseFloat(l2.substring(34,42))*D2R;
+  const mo=parseFloat(l2.substring(43,51))*D2R, noRev=parseFloat(l2.substring(52,63)); const no=noRev*2*Math.PI/1440;
+  let bm=parseFloat("0."+l1.substring(54,59).trim())||0, be=parseInt(l1.substring(59,61))||0; let bstar=bm*Math.pow(10,be); if(l1[53]==="-")bstar=-bstar;
+  const sat=sgp4init({no,ecc,incl,raan,argp,mo,bstar}); sat.jd=jdayFromEpoch(year,doy); sat.name=name; sat.noRev=noRev; return sat;
+}
+function sgp4init(s){
+  const {no,ecc,incl,raan,argp,mo,bstar}=SGP0(s);
+  const cosio=Math.cos(incl),theta2=cosio*cosio,x3thm1=3*theta2-1,eosq=ecc*ecc,betao2=1-eosq,betao=Math.sqrt(betao2),sinio=Math.sin(incl);
+  const a1=Math.pow(SGP.xke/no,SGP.tothrd),del1=1.5*SGP.ck2*x3thm1/(a1*a1*betao*betao2);
+  const ao=a1*(1-del1*(0.5*SGP.tothrd+del1*(1+134/81*del1))),delo=1.5*SGP.ck2*x3thm1/(ao*ao*betao*betao2);
+  const xnodp=no/(1+delo),aodp=ao/(1-delo);
+  let sfour=SGP.s,qoms24=SGP.qoms2t; const perigee=(aodp*(1-ecc)-SGP.ae)*SGP.xkmper;
+  if(perigee<156){ sfour=perigee<98?20:perigee-78; qoms24=Math.pow((120-sfour)/SGP.xkmper,4); sfour=sfour/SGP.xkmper+SGP.ae; }
+  const pinvsq=1/(aodp*aodp*betao2*betao2),tsi=1/(aodp-sfour),eta=aodp*ecc*tsi,etasq=eta*eta,eeta=ecc*eta,psisq=Math.abs(1-etasq);
+  const coef=qoms24*Math.pow(tsi,4),coef1=coef/Math.pow(psisq,3.5);
+  const c2=coef1*xnodp*(aodp*(1+1.5*etasq+eeta*(4+etasq))+0.75*SGP.ck2*tsi/psisq*x3thm1*(8+3*etasq*(8+etasq)));
+  const c1=bstar*c2, a3ovk2=-SGP.xj3/SGP.ck2*Math.pow(SGP.ae,3);
+  const c3=ecc>1e-4? coef*tsi*a3ovk2*xnodp*SGP.ae*sinio/ecc : 0;
+  const x1mth2=1-theta2;
+  const c4=2*xnodp*coef1*aodp*betao2*(eta*(2+0.5*etasq)+ecc*(0.5+2*etasq)-2*SGP.ck2*tsi/(aodp*psisq)*(-3*x3thm1*(1-2*eeta+etasq*(1.5-0.5*eeta))+0.75*x1mth2*(2*etasq-eeta*(1+etasq))*Math.cos(2*argp)));
+  const c5=2*coef1*aodp*betao2*(1+2.75*(etasq+eeta)+eeta*etasq);
+  const theta4=theta2*theta2,temp1=3*SGP.ck2*pinvsq*xnodp,temp2=temp1*SGP.ck2*pinvsq,temp3=1.25*SGP.ck4*pinvsq*pinvsq*xnodp;
+  const xmdot=xnodp+0.5*temp1*betao*x3thm1+0.0625*temp2*betao*(13-78*theta2+137*theta4);
+  const x1m5th=1-5*theta2, omgdot=-0.5*temp1*x1m5th+0.0625*temp2*(7-114*theta2+395*theta4)+temp3*(3-36*theta2+49*theta4);
+  const xhdot1=-temp1*cosio, xnodot=xhdot1+(0.5*temp2*(4-19*theta2)+2*temp3*(3-7*theta2))*cosio;
+  const omgcof=bstar*c3*Math.cos(argp), xmcof=eeta>1e-8? -SGP.tothrd*coef*bstar*SGP.ae/eeta : 0, xnodcf=3.5*betao2*xhdot1*c1, t2cof=1.5*c1;
+  const xlcof=0.125*a3ovk2*sinio*(3+5*cosio)/(1+cosio), aycof=0.25*a3ovk2*sinio, delmo=Math.pow(1+eta*Math.cos(mo),3), sinmo=Math.sin(mo), x7thm1=7*theta2-1;
+  const isimp=(aodp*(1-ecc)/SGP.ae)<(220/SGP.xkmper+SGP.ae);
+  let c1sq=0,d2=0,d3=0,d4=0,t3cof=0,t4cof=0,t5cof=0;
+  if(!isimp){ c1sq=c1*c1; d2=4*aodp*tsi*c1sq; const tmp=d2*tsi*c1/3; d3=(17*aodp+sfour)*tmp; d4=0.5*tmp*aodp*tsi*(221*aodp+31*sfour)*c1;
+    t3cof=d2+2*c1sq; t4cof=0.25*(3*d3+c1*(12*d2+10*c1sq)); t5cof=0.2*(3*d4+12*c1*d3+6*d2*d2+15*c1sq*(2*d2+c1sq)); }
+  return {no,ecc,incl,raan,argp,mo,bstar,cosio,sinio,x3thm1,x1mth2,x7thm1,xnodp,aodp,eta,c1,c4,c5,omgcof,xmcof,xnodcf,t2cof,xlcof,aycof,delmo,sinmo,
+    xmdot,omgdot,xnodot,isimp,d2,d3,d4,t3cof,t4cof,t5cof};
+}
+function SGP0(s){ return s; }
+function sgp4(sat,tsince){
+  const xmdf=sat.mo+sat.xmdot*tsince,omgadf=sat.argp+sat.omgdot*tsince,xnoddf=sat.raan+sat.xnodot*tsince;
+  const tsq=tsince*tsince; let omega=omgadf,xmp=xmdf; let xnode=xnoddf+sat.xnodcf*tsq;
+  let tempa=1-sat.c1*tsince,tempe=sat.bstar*sat.c4*tsince,templ=sat.t2cof*tsq;
+  if(!sat.isimp){ const delomg=sat.omgcof*tsince,delm=sat.xmcof*(Math.pow(1+sat.eta*Math.cos(xmdf),3)-sat.delmo),tm=delomg+delm;
+    xmp=xmdf+tm; omega=omgadf-tm; const tc=tsq*tsince,tf=tsince*tc;
+    tempa=tempa-sat.d2*tsq-sat.d3*tc-sat.d4*tf; tempe=tempe+sat.bstar*sat.c5*(Math.sin(xmp)-sat.sinmo); templ=templ+sat.t3cof*tc+tf*(sat.t4cof+tsince*sat.t5cof); }
+  const a=sat.aodp*tempa*tempa, e=sat.ecc-tempe, xl=xmp+omega+xnode+sat.xnodp*templ, beta=Math.sqrt(Math.max(1e-9,1-e*e)), xn=SGP.xke/Math.pow(a,1.5);
+  const axn=e*Math.cos(omega), temp=1/(a*beta*beta), xll=temp*sat.xlcof*axn, aynl=temp*sat.aycof, xlt=xl+xll, ayn=e*Math.sin(omega)+aynl;
+  let capu=(xlt-xnode)%(2*Math.PI), epw=capu, sinepw=0,cosepw=0,ecosE=0,esinE=0;
+  for(let i=0;i<10;i++){ sinepw=Math.sin(epw);cosepw=Math.cos(epw); ecosE=axn*cosepw+ayn*sinepw; esinE=axn*sinepw-ayn*cosepw;
+    let dpw=(capu-epw+esinE)/(1-ecosE); if(dpw>0.95)dpw=0.95; if(dpw<-0.95)dpw=-0.95; epw+=dpw; if(Math.abs(dpw)<1e-11)break; }
+  const elsq=axn*axn+ayn*ayn, tp=1-elsq, pl=a*tp, r=a*(1-ecosE), t1=1/r;
+  const rdot=SGP.xke*Math.sqrt(a)*esinE*t1, rfdot=SGP.xke*Math.sqrt(pl)*t1, t2=a*t1, betal=Math.sqrt(tp), t3=1/(1+betal);
+  const cosu=t2*(cosepw-axn+ayn*esinE*t3), sinu=t2*(sinepw-ayn-axn*esinE*t3), u=Math.atan2(sinu,cosu);
+  const sin2u=2*sinu*cosu, cos2u=2*cosu*cosu-1, tt=1/pl, tt1=SGP.ck2*tt, tt2=tt1*tt;
+  const rk=r*(1-1.5*tt2*betal*sat.x3thm1)+0.5*tt1*sat.x1mth2*cos2u;
+  const uk=u-0.25*tt2*sat.x7thm1*sin2u, xnodek=xnode+1.5*tt2*sat.cosio*sin2u, xinck=sat.incl+1.5*tt2*sat.cosio*sat.sinio*cos2u;
+  const sinuk=Math.sin(uk),cosuk=Math.cos(uk),sinik=Math.sin(xinck),cosik=Math.cos(xinck),sinnok=Math.sin(xnodek),cosnok=Math.cos(xnodek);
+  const xmx=-sinnok*cosik,xmy=cosnok*cosik;
+  const ux=xmx*sinuk+cosnok*cosuk, uy=xmy*sinuk+sinnok*cosuk, uz=sinik*sinuk;
+  return {x:rk*ux*SGP.xkmper,y:rk*uy*SGP.xkmper,z:rk*uz*SGP.xkmper,r:rk*SGP.xkmper,n:xn};
+}
+function satGeo(sat,date){ const t=(jdayNow(date)-sat.jd)*1440; const p=sgp4(sat,t); if(!isFinite(p.x))return null;
+  const gmst=gstime(jdayNow(date)); const lon=Math.atan2(p.y,p.x)-gmst; const req=6378.137,f=1/298.257223563;
+  const rxy=Math.hypot(p.x,p.y); let lat=Math.atan2(p.z,rxy); for(let i=0;i<5;i++){ const s=Math.sin(lat); const C=req/Math.sqrt(1-(2*f-f*f)*s*s); lat=Math.atan2(p.z+C*(2*f-f*f)*s,rxy); }
+  const s=Math.sin(lat),C=req/Math.sqrt(1-(2*f-f*f)*s*s); const alt=rxy/Math.cos(lat)-C;
+  return {lat:lat*R2D,lon:((lon*R2D+540)%360)-180,alt,period:1440/sat.noRev}; }
+
+let TLE={groups:{},sats:[]};
+/* ===== topocentric look-angles, passes, sun ===== */
+function geoToEcef(lat,lon,alt){ const a=6378.137,f=1/298.257223563,e2=2*f-f*f,la=lat*D2R,lo=lon*D2R,N=a/Math.sqrt(1-e2*Math.sin(la)**2);
+  return [(N+alt)*Math.cos(la)*Math.cos(lo),(N+alt)*Math.cos(la)*Math.sin(lo),(N*(1-e2)+alt)*Math.sin(la)]; }
+function elevationOf(g){ // degrees above the site's local horizon
+  const o=geoToEcef(site.lat,site.lon,0.05),s=geoToEcef(g.lat,g.lon,g.alt);
+  const d=[s[0]-o[0],s[1]-o[1],s[2]-o[2]],un=Math.hypot(o[0],o[1],o[2]),dn=Math.hypot(d[0],d[1],d[2]);
+  return Math.asin(Math.max(-1,Math.min(1,(d[0]*o[0]+d[1]*o[1]+d[2]*o[2])/(un*dn))))*R2D; }
+function azimuthOf(g){ const la0=site.lat*D2R,lo0=site.lon*D2R,la=g.lat*D2R,dlo=(g.lon-site.lon)*D2R;
+  const y=Math.sin(dlo)*Math.cos(la),x=Math.cos(la0)*Math.sin(la)-Math.sin(la0)*Math.cos(la)*Math.cos(dlo);
+  return (Math.atan2(y,x)*R2D+360)%360; }
+function nextPasses(sat,fromMs,count,minEl){ // scan forward, return [{aos,los,maxEl,maxAz}]
+  minEl=minEl||10; const out=[]; let inPass=false,aos=0,maxEl=-90,maxAz=0; const step=30000, horizon=6*3600000;
+  for(let t=0;t<horizon && out.length<count;t+=step){ const d=new Date(fromMs+t); const g=satGeo(sat,d); if(!g){continue;}
+    const el=elevationOf(g);
+    if(el>0){ if(!inPass){ inPass=true; aos=fromMs+t; maxEl=el; maxAz=azimuthOf(g); } else if(el>maxEl){ maxEl=el; maxAz=azimuthOf(g); } }
+    else if(inPass){ inPass=false; if(maxEl>=minEl) out.push({aos,los:fromMs+t,maxEl,maxAz}); } }
+  return out; }
+function subsolar(d){ const jd=jdayNow(d),n=jd-2451545.0,L=(280.46+0.9856474*n)%360,g=((357.528+0.9856003*n)%360)*D2R;
+  const lam=(L+1.915*Math.sin(g)+0.020*Math.sin(2*g))*D2R,eps=23.439*D2R;
+  const dec=Math.asin(Math.sin(eps)*Math.sin(lam))*R2D; const gmst=gstime(jd)*R2D;
+  const ra=Math.atan2(Math.cos(eps)*Math.sin(lam),Math.cos(lam))*R2D; let lon=(ra-gmst+540)%360-180;
+  return {lat:dec,lon}; }
+let SPACE_passes=[],SPACE_warn="",SPACE_passAt=0;
+function computePasses(){
+  if(!TLE.sats.length)return; const now=Date.now();
+  const watch=new Set(); const iss=TLE.sats.find(s=>/ISS \(ZARYA\)/.test(s.name)); if(iss)watch.add(iss);
+  if(selSat)watch.add(selSat);
+  for(const s of TLE.sats){ if(s.group==="military"||s.group==="visual"){ watch.add(s); } }
+  const list=[];
+  for(const s of [...watch].slice(0,60)){ for(const p of nextPasses(s,now,2,8)){ list.push({name:s.name,group:s.group,...p}); } }
+  list.sort((a,b)=>a.aos-b.aos); SPACE_passes=list.slice(0,14); SPACE_passAt=now;
+  // overhead warning: a military/visual object reaching >35 deg within 12 min
+  const soon=list.find(p=>(p.group==="military"||p.group==="visual")&&p.maxEl>=35&&p.aos-now<12*60000&&p.los>now);
+  SPACE_warn=soon?("SATELLITE OVERHEAD WARNING: "+soon.name+" max "+Math.round(soon.maxEl)+"° el at "+hhmm(new Date(soon.aos+(soon.los-soon.aos)/2))+"Z"):"";
+}
+function hhmm(d){ return d.getUTCHours().toString().padStart(2,"0")+d.getUTCMinutes().toString().padStart(2,"0"); }
+
+async function loadTLE(){ try{ const d=await getJSON("/api/tle"); TLE.groups=d.groups||{}; TLE.sats=[];
+  for(const g of Object.keys(TLE.groups)) for(const s of TLE.groups[g]){ try{ const sat=parseTLE(s[0],s[1],s[2]);
+    // Near-earth SGP4 only: skip deep-space objects (period > 225 min) it cannot propagate correctly.
+    if(sat.noRev>=6.4 && sat.ecc<0.25){ sat.group=g; TLE.sats.push(sat); } }catch(e){} }
+  const iss=TLE.sats.find(s=>/ISS \(ZARYA\)/.test(s.name)); if(iss){ const g=satGeo(iss,new Date()); if(g) console.log("FSC SGP4 ISS: "+g.alt.toFixed(0)+" km, period "+g.period.toFixed(1)+" min, subpoint "+g.lat.toFixed(1)+","+g.lon.toFixed(1)); if(!selSat) selSat=iss; }
+  computePasses();
+  renderSide();
+  }catch(e){} }
+function drawSpace(){
+  // equirectangular world
+  const mx=x=>((x+180)/360)*W, my=y=>((90-y)/180)*H;
+  ctx.fillStyle="#04121f";ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="#12304a";ctx.lineWidth=1;
+  for(let lon=-180;lon<=180;lon+=30){ ctx.beginPath();ctx.moveTo(mx(lon),0);ctx.lineTo(mx(lon),H);ctx.stroke(); }
+  for(let lat=-60;lat<=60;lat+=30){ ctx.beginPath();ctx.moveTo(0,my(lat));ctx.lineTo(W,my(lat));ctx.stroke(); }
+  ctx.strokeStyle="#1f5a86";ctx.beginPath();ctx.moveTo(0,my(0));ctx.lineTo(W,my(0));ctx.stroke();
+  const now=new Date();
+  // day/night: shade the night hemisphere using the terminator (90 deg from the subsolar point)
+  const ss=subsolar(now), nightSouth=ss.lat>=0;
+  ctx.fillStyle="rgba(2,6,14,.6)"; ctx.beginPath();
+  for(let px=0;px<=W;px+=4){ const lon=(px/W)*360-180; const t=-Math.cos((lon-ss.lon)*D2R)/Math.tan(ss.lat*D2R||1e-6); const tlat=Math.atan(t)*R2D;
+    px?ctx.lineTo(px,my(tlat)):ctx.moveTo(px,my(tlat)); }
+  if(nightSouth){ ctx.lineTo(W,H);ctx.lineTo(0,H); } else { ctx.lineTo(W,0);ctx.lineTo(0,0); }
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#ffd24d"; ctx.beginPath(); ctx.arc(mx(ss.lon),my(ss.lat),3,0,7); ctx.fill();
+  // coastlines reprojected
+  if(mapData){ ctx.strokeStyle="rgba(71,201,138,.35)";ctx.lineWidth=1; for(const f of mapData.coast){ ctx.beginPath(); for(let i=0;i<f.length;i+=2){ i?ctx.lineTo(mx(f[i+1]),my(f[i])):ctx.moveTo(mx(f[i+1]),my(f[i]));} ctx.stroke(); } }
+  // auroral oval (approx): equatorward boundary latitude from Kp around the north geomagnetic pole
+  const kp=(spaceWx&&spaceWx.kp!=null)?spaceWx.kp:2, gpLat=80.4, gpLon=-72.7, ovLat=67-2.2*kp;
+  ctx.strokeStyle="rgba(90,255,150,.35)";ctx.lineWidth=1.4;ctx.beginPath();
+  for(let b=0;b<=360;b+=6){ const d=destPoint(gpLat,gpLon,90-ovLat,b); const PX=mx(d[1]),PY=my(d[0]); b?ctx.lineTo(PX,PY):ctx.moveTo(PX,PY); } ctx.stroke();
+  // site
+  ctx.fillStyle="#f2b632";ctx.beginPath();ctx.arc(mx(site.lon),my(site.lat),4,0,7);ctx.fill();
+  ctx.fillStyle="#9bbcd2";ctx.font="10px monospace";ctx.fillText("SITE",mx(site.lon)+6,my(site.lat)-6);
+  const groupCol={stations:"#6fd0ff",visual:"#e8fff1",military:"#ff9a3d",science:"#62f29a"};
+  let overhead=[],visiblePass=[];
+  for(const sat of TLE.sats){ const g=satGeo(sat,now); if(!g||!isFinite(g.lat))continue; sat._g=g;
+    const X=mx(g.lon),Y=my(g.lat); const col=groupCol[sat.group]||"#8fb0c8";
+    // ground track ahead/behind
+    if(sat===selSat){ ctx.strokeStyle="rgba(255,210,77,.7)";ctx.lineWidth=1.3;ctx.beginPath();
+      for(let dm=-45;dm<=45;dm+=3){ const gg=satGeo(sat,new Date(now.getTime()+dm*60000)); if(!gg)continue; const PX=mx(gg.lon),PY=my(gg.lat); dm===-45?ctx.moveTo(PX,PY):Math.abs(PX-mx(satGeo(sat,new Date(now.getTime()+(dm-3)*60000)).lon))<W*0.5?ctx.lineTo(PX,PY):ctx.moveTo(PX,PY);} ctx.stroke(); }
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(X,Y,sat===selSat?4:2,0,7);ctx.fill();
+    if(sat===selSat||/ISS|HST|TIANGONG/.test(sat.name)){ ctx.fillStyle=col;ctx.font="9px monospace";ctx.fillText(sat.name.slice(0,16),X+5,Y-4); }
+    const d=gcDist(site.lat,site.lon,g.lat,g.lon); if(d< (Math.acos(6378/(6378+g.alt))*R2D*60) ) overhead.push({sat,g,d});
+  }
+  overhead.sort((a,b)=>a.d-b.d); SPACE_overhead=overhead.slice(0,12);
+  ctx.fillStyle="#9bbcd2";ctx.font="11px monospace";ctx.textAlign="left";
+  ctx.fillText("SATELLITES "+TLE.sats.length+"   ABOVE HORIZON "+overhead.length+"   (SGP4 PREDICTED)",10,16);
+  ctx.fillText("GROUPS: STATIONS(cyan)  VISUAL(white)  MILITARY(orange)  SCIENCE(green)   AURORA OVAL Kp"+Math.round(kp),10,30);
+  if(spaceWx&&spaceWx.kp!=null) ctx.fillText("GEOMAGNETIC Kp "+spaceWx.kp+(spaceWx.kp>=5?"  (STORM - HF/GPS DEGRADED)":""),10,44);
+  if(SPACE_warn){ ctx.fillStyle="#ff6a00";ctx.font="12px monospace";ctx.textAlign="center"; ctx.fillRect(cx-ctx.measureText(SPACE_warn).width/2-8,52,ctx.measureText(SPACE_warn).width+16,18);
+    ctx.fillStyle="#000";ctx.fillText(SPACE_warn,cx,65);ctx.textAlign="left"; }
+}
+let selSat=null,SPACE_overhead=[];
+
+/* ===== main loop (guarded: one bad frame never kills the display) ===== */
+function frame(now){
+  try{
+    const dt=Math.min(0.1,(now-lastT)/1000); lastT=now;
+    if(opts.sweepOn) sweep=(sweep+sweepRpm*6*dt)%360;
+    ctx.clearRect(0,0,W,H);
+    if(TAB==="SPACE"){ drawSpace(); return; }
+    exTick(dt);
+    for(const t of activeTracks()){ if(!t._pn||now-t._pn>3000){ t._pn=now; t.pat=pattern(t); } }
+    drawBezel();
+    ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.clip();
+    drawMap();drawSweep();drawTracks(dt);
+    ctx.restore();
+    drawHUD();
+  }catch(e){ try{ console.error("FSC frame",TAB,e); }catch(_){}
+  } finally { requestAnimationFrame(frame); }
+}
+
+/* ===== side panel ===== */
+function renderSide(){
+  const tiles=[["PIC",picState(),picColor()],["TRK",counts.trk||0,"#fff"],["AIR",counts.air||0,"#fff"],
+    ["MIL",counts.mil||0,counts.mil?"var(--amber)":"#fff"],["EMG",counts.emg||0,counts.emg?"var(--red)":"#fff"]];
+  document.getElementById("tiles").innerHTML=tiles.map(t=>`<div class="tile"><div class="v" style="color:${t[2]}">${t[1]}</div><div class="c">${t[0]}</div></div>`).join("");
+  document.getElementById("sensorbar").innerHTML='<b style="color:var(--amber)">SENSOR&nbsp;CHAIN</b> '+(feeds||[]).map(f=>{
+    const col=f.ok===true?"var(--green)":f.ok===false?"var(--red)":"var(--faint)"; return `<span class="led" style="color:${col}" title="${(f.e||'').replace(/"/g,'')}">■ ${f.n}</span>`; }).join("");
+  const side=document.getElementById("side");
+  if(TAB==="SPACE"){ renderSpaceSide(side); return; }
+  if(TAB==="EXERCISE"&&!EX.name){ renderExerciseMenu(side); return; }
+  renderTrackSide(side);
+}
+function renderTrackSide(side){
+  const t=selected?tracks.get(selected):null; let insp;
+  if(!t){ insp=`<div class="ins-cs" style="color:var(--dim)">NO TRACK</div><div class="ins-sub">HOOK A TRACK ON THE PPI OR TRACK STORE</div>`; }
+  else { const id=ident(t),c=cpa(t);
+    const rows=[["IDENT",id.s],["BRAA",braaText(t)],["TQ",trackQuality(t)+"/7"],["CPA SITE",c?Math.round(c.d)+" NM IN "+Math.round(c.t)+"s":"—"],
+      ["HEIGHT",angels(t.al,t.gnd)+(t.al!=null?" / "+t.al+"ft":"")],["V/S",t.vr!=null?(t.vr>0?"+":"")+t.vr+" fpm":""],["GS",t.gs?Math.round(t.gs)+" kt":""],
+      ["TRACK",t.tr!=null?String(Math.round(t.tr)).padStart(3,"0")+"°":""],["MODE 3/A",t.sq||""],["TYPE",t.ty||""],["PATTERN",t.pat||"—"],["POSITION",t.la!=null?t.la.toFixed(3)+" "+t.lo.toFixed(3):""]];
+    insp=`<div class="ins-cs" style="color:${id.c}">${esc(t.f||t.r||t.hx.toUpperCase())}</div><div class="ins-sub">${esc([t.r,t.ty,"HEX "+t.hx.toUpperCase()].filter(Boolean).join(" // "))}</div>`+
+      `<div class="grid2">${rows.map(r=>`<div class="k">${r[0]}</div><div class="val">${r[1]||"—"}</div>`).join("")}</div>`; }
+  const list=activeTracks().filter(t=>t.x!=null).sort((a,b)=>prio(a)-prio(b)||((a.rg||9e9)-(b.rg||9e9))).slice(0,120);
+  const body=list.map(t=>{ const id=ident(t); return `<tr data-hx="${t.hx}" class="${t.hx===selected?'sel':''}"><td>${esc(t.f||t.r||t.hx.toUpperCase())}</td><td style="color:${id.c}">${id.s}</td><td>${esc(t.ty||"")}</td><td>${angels(t.al,t.gnd)}</td><td>${t.gs?Math.round(t.gs):""}</td><td>${t.rg!=null?Math.round(t.rg)+"/"+aspect(t.tr,t.brg):""}</td></tr>`; }).join("");
+  side.innerHTML=`<div class="inspector" id="inspector">${insp}</div><div class="store"><table><thead><tr><th>C/S</th><th>ID</th><th>TYPE</th><th>HGT</th><th>GS</th><th>BRAA</th></tr></thead><tbody id="storeBody">${body}</tbody></table></div>`;
+  const sb=document.getElementById("storeBody"); if(sb) sb.onclick=e=>{ const tr=e.target.closest("tr"); if(tr){ selected=tr.dataset.hx; renderSide(); } };
+}
+function renderExerciseMenu(side){
+  side.innerHTML=`<div class="inspector"><div class="ins-cs" style="color:#ff6a00">EXERCISE</div>
+    <div class="ins-sub">Synthetic tracks only. Marked EXER. Never the live feed.</div>
+    <h4>SCENARIOS</h4>
+    <div class="exrow">
+      <button data-ex="FOUR-SHIP RAID">FOUR-SHIP RAID</button>
+      <button data-ex="LOW FAST POP-UP">LOW FAST POP-UP</button>
+      <button data-ex="STREAM + ESCORT">STREAM + ESCORT</button>
+    </div>
+    <h4 style="margin-top:10px">BRIEF</h4>
+    <div class="ins-sub" style="color:var(--txt2)">Start a scenario, then HOOK your CAP (VIPER1) and use VECTOR to steer it to within 5 NM / 3000 ft of each hostile for an intercept. Score rewards speed.</div></div>`;
+  side.querySelectorAll("button[data-ex]").forEach(b=>b.onclick=()=>exStart(b.dataset.ex));
+}
+function renderSpaceSide(side){
+  const now=Date.now();
+  const selPass=selSat?nextPasses(selSat,now,1,0)[0]:null;
+  const passRows=(SPACE_passes||[]).map(p=>{ const mins=Math.round((p.aos-now)/60000); const col=p.group==="military"?"#ff9a3d":p.group==="visual"?"#e8fff1":"#6fd0ff";
+    return `<tr><td style="color:${col}">${p.name.slice(0,16)}</td><td>${mins<=0?"NOW":"T-"+mins+"m"}</td><td>${Math.round(p.maxEl)}°</td><td>${Math.round(p.maxAz)}°</td></tr>`; }).join("");
+  const ovh=(SPACE_overhead||[]).map(o=>`<tr data-sat="${o.sat.name}" class="${o.sat===selSat?'sel':''}"><td>${o.sat.name.slice(0,16)}</td><td>${Math.round(o.g.alt)}km</td><td>${Math.round(o.g.period)}m</td><td>${Math.round(elevationOf(o.g))}°</td></tr>`).join("");
+  side.innerHTML=`<div class="inspector"><div class="ins-cs" style="color:#6fd0ff">SPACE</div>
+    <div class="ins-sub">${TLE.sats.length} near-earth objects, SGP4-propagated from CelesTrak. Predicted; not for operational use.</div>
+    ${selSat?`<div class="grid2"><div class="k">OBJECT</div><div class="val">${selSat.name}</div><div class="k">ALT</div><div class="val">${selSat._g?Math.round(selSat._g.alt)+" km":""}</div><div class="k">PERIOD</div><div class="val">${selSat._g?Math.round(selSat._g.period)+" min":""}</div><div class="k">SUBPOINT</div><div class="val">${selSat._g?selSat._g.lat.toFixed(1)+" "+selSat._g.lon.toFixed(1):""}</div><div class="k">NEXT PASS</div><div class="val">${selPass?("T-"+Math.max(0,Math.round((selPass.aos-now)/60000))+"m, max "+Math.round(selPass.maxEl)+"° az "+Math.round(selPass.maxAz)+"°"):"none in 6h"}</div></div>`:""}
+    <h4>NEXT PASSES OVER SITE (&ge;8°)</h4></div>
+    <div class="store"><table><thead><tr><th>OBJECT</th><th>AOS</th><th>MAX EL</th><th>AZ</th></tr></thead><tbody>${passRows||'<tr><td colspan=4 style="color:var(--dim)">computing...</td></tr>'}</tbody></table>
+    <table style="margin-top:6px"><thead><tr><th>ABOVE HORIZON NOW</th><th>ALT</th><th>PER</th><th>EL</th></tr></thead><tbody id="satBody">${ovh}</tbody></table></div>`;
+  const sb=document.getElementById("satBody"); if(sb) sb.onclick=e=>{ const tr=e.target.closest("tr"); if(tr){ selSat=TLE.sats.find(s=>s.name===tr.dataset.sat); computePasses(); renderSide(); } };
+}
+function prio(t){ return t.hostile?0:t.em?0:t.wa?1:t.ml?2:t.friend?2:t.gnd?5:3; }
+function picState(){ if(counts.emg)return"RED"; if(counts.mil)return"AMBER"; return (counts.air>0)?"GREEN":"STBY"; }
+function picColor(){ if(counts.emg)return"var(--red)"; if(counts.mil)return"var(--amber)"; return (counts.air>0)?"#62f29a":"var(--txt2)"; }
+
+/* ===== footer controls per tab ===== */
+function setFoot(){
+  const fc=document.getElementById("footControls"), fl=document.getElementById("footLeft");
+  if(TAB==="SPACE"){ fl.innerHTML="SPACE // SGP4 PREDICTED"; fc.innerHTML=`<button id="bReload">RELOAD TLE</button>`; document.getElementById("bReload").onclick=loadTLE; return; }
+  if(TAB==="EXERCISE"){ fl.innerHTML=`EXERCISE <b style="color:#ff6a00">${EX.name||'STANDBY'}</b>`;
+    fc.innerHTML=`<button id="bV0">VECTOR 000</button><button id="bV90">090</button><button id="bV180">180</button><button id="bV270">270</button><button id="bEnd">END EXERCISE</button>`;
+    document.getElementById("bV0").onclick=()=>exVector(0);document.getElementById("bV90").onclick=()=>exVector(90);
+    document.getElementById("bV180").onclick=()=>exVector(180);document.getElementById("bV270").onclick=()=>exVector(270);
+    document.getElementById("bEnd").onclick=exStop; return; }
+  fl.innerHTML=`RANGE <b id="rngTxt" style="color:#fff">${range} NM</b>`;
+  fc.innerHTML=`<button id="bRngOut">− RANGE</button><button id="bRngIn">+ RANGE</button><button id="bSweep" class="${opts.sweepOn?'on':''}">ANTENNA</button><button id="bPhos" class="${opts.phosphor?'on':''}">PHOSPHOR</button><button id="bHor" class="${opts.horizon?'on':''}">HORIZON</button><button id="bTr" class="${opts.trails?'on':''}">TRAILS</button><button id="bLab" class="${opts.labels?'on':''}">DATA BLOCKS</button>`;
+  document.getElementById("bRngIn").onclick=()=>stepRange(-1);document.getElementById("bRngOut").onclick=()=>stepRange(1);
+  tog("bSweep","sweepOn");tog("bPhos","phosphor");tog("bHor","horizon");tog("bTr","trails");tog("bLab","labels");
+}
+function tog(id,key){ const b=document.getElementById(id); if(b) b.onclick=()=>{ opts[key]=!opts[key]; b.classList.toggle("on",opts[key]); }; }
+function stepRange(d){ let i=RANGES.indexOf(range); if(i<0){ i=RANGES.findIndex(r=>r>=range); if(i<0)i=RANGES.length-1; } i=Math.max(0,Math.min(RANGES.length-1,i+d)); range=RANGES[i];
+  if(TAB==="PPI") fetch("/api/config?range="+range,{cache:"no-store"}).catch(()=>{}); setFoot(); }
+
+/* ===== interaction ===== */
+cv.addEventListener("click",e=>{
+  const rect=cv.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  if(TAB==="SPACE"){ let best=null,bd=14*14; for(const sat of TLE.sats){ if(!sat._g)continue; const X=((sat._g.lon+180)/360)*W,Y=((90-sat._g.lat)/180)*H; const d=(X-mx)**2+(Y-my)**2; if(d<bd){bd=d;best=sat;} } if(best){selSat=best;renderSide();} return; }
+  let best=null,bd=16*16; for(const t of activeTracks()){ if(t.x==null)continue; const X=sx(t.dx),Y=sy(t.dy); const d=(X-mx)**2+(Y-my)**2; if(d<bd){bd=d;best=t.hx;} }
+  selected=best; renderSide();
+});
+cv.addEventListener("wheel",e=>{ if(TAB!=="SPACE"){ e.preventDefault(); stepRange(e.deltaY>0?1:-1); } },{passive:false});
+document.getElementById("tabbar").addEventListener("click",e=>{ const tb=e.target.closest(".tab"); if(!tb)return;
+  TAB=tb.dataset.tab; document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===tb)); selected=null;
+  if(TAB==="SPACE"){ if(!TLE.sats.length) loadTLE(); else computePasses(); }
+  setFoot(); renderSide(); });
+
+/* ===== clocks & boot ===== */
+function clocks(){ const d=new Date(); const z=d.getUTCDate().toString().padStart(2,"0")+["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][d.getUTCMonth()];
+  document.getElementById("dtg").textContent=d.getUTCHours().toString().padStart(2,"0")+d.getUTCMinutes().toString().padStart(2,"0")+d.getUTCSeconds().toString().padStart(2,"0")+"Z "+z;
+  document.getElementById("local").textContent="LOCAL "+d.toTimeString().slice(0,8); }
+// URL hash can preselect a tab for deep-linking / verification: #SPACE, #EXERCISE, #EXRUN
+(function(){ const h=(location.hash||"").replace("#","").toUpperCase();
+  if(h==="SPACE"){ TAB="SPACE"; }
+  else if(h==="EXERCISE"){ TAB="EXERCISE"; }
+  else if(h==="EXRUN"){ TAB="EXERCISE"; setTimeout(()=>exStart("FOUR-SHIP RAID"),300); }
+  if(TAB!=="PPI") document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.tab===TAB));
+  if(TAB==="SPACE") loadTLE();
+})();
+resize(); loadMap(); loadPicture(); loadSpaceWx(); setFoot(); renderSide();
+setInterval(loadPicture,2000); setInterval(loadSpaceWx,300000); setInterval(clocks,1000); clocks();
+setInterval(()=>{ if(TLE.sats.length) computePasses(); },120000);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
