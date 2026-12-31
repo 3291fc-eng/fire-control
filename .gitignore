@@ -12,6 +12,14 @@ dist
 dist-ssr
 *.local
 
+# Windows installer build products
+installer/staging
+installer/out
+installer/launcher/*.exe
+installer/launcher/*.res
+installer/launcher/*.o
+installer/launcher/firecontrol.ico
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
