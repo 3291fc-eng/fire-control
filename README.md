@@ -2,7 +2,7 @@
 
 A browser-based fire-control station for submarine operations. The console covers passive sonar, contact tracking, target motion analysis, weapon employment, ship control, communications and damage.
 
-Builder documentation, source map, and extension notes are in [BUILD.md](BUILD.md).
+Builder documentation, source map, and extension notes are in [BUILD.md](BUILD.md). Packaging and run notes, including the browser station and the planned Windows executable and installer, are in [PACKAGING.md](PACKAGING.md).
 
 ## Running the station
 
