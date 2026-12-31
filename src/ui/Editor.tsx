@@ -4,6 +4,7 @@ import { REGIONS } from '../data/regions'
 import { SURFACE } from '../data/surface'
 import { exportDrillJson, loadCustomDrills, parseDrillJson, saveCustomDrills } from '../storage'
 import type { DrillContact, DrillDef, DrillMine, Settings } from '../sim/types'
+import { MenuFrame } from './Chrome'
 import type { JSX } from 'react'
 
 function blankDrill(settings: Settings): DrillDef {
@@ -43,8 +44,7 @@ export function Editor(props: { settings: Settings; onPlay: (d: DrillDef) => voi
   }
 
   return (
-    <div className="menu">
-      <div className="menu-card wide">
+    <MenuFrame wide subtitle="Drill editor">
         <h1 className="hero-title">Drill editor</h1>
         <div className="form-grid">
           <label className="field">Name<input value={drill.name} onChange={(e) => setDrill({ ...drill, name: e.target.value })} /></label>
@@ -146,7 +146,6 @@ export function Editor(props: { settings: Settings; onPlay: (d: DrillDef) => voi
           <button type="button" className="btn primary" onClick={() => props.onPlay(drill)}>Play</button>
           <button type="button" className="btn" onClick={props.onBack}>Back</button>
         </div>
-      </div>
-    </div>
+    </MenuFrame>
   )
 }

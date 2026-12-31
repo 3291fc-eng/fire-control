@@ -5,6 +5,7 @@ import { SURFACE } from '../data/surface'
 import { WEAPONS } from '../data/weapons'
 import { loadCustomDrills, loadSave } from '../storage'
 import type { DrillDef, GameScreen, Settings } from '../sim/types'
+import { MenuFrame, RadarMark } from './Chrome'
 import type { JSX } from 'react'
 
 export function MainMenu(props: {
@@ -17,10 +18,14 @@ export function MainMenu(props: {
   const custom = loadCustomDrills()
   const hasSave = Boolean(loadSave())
   return (
-    <div className="menu">
-      <div className="menu-card">
-        <h1 className="hero-title">Fire Control</h1>
-        <p>Submarine combat station</p>
+    <MenuFrame>
+      <div className="menu-brand">
+        <RadarMark size={48} />
+        <div>
+          <h1 className="hero-title">Fire Control</h1>
+          <p>Submarine combat station</p>
+        </div>
+      </div>
         <div className="menu-actions">
           <button type="button" className="btn primary" onClick={props.onLive}>LIVE</button>
           <button type="button" className="btn" onClick={() => props.onNavigate('briefing')}>Drill</button>
@@ -46,14 +51,13 @@ export function MainMenu(props: {
             </button>
           ))}
         </div>
-      </div>
-    </div>
+    </MenuFrame>
   )
 }
 
 export function Briefing(props: { drill: DrillDef; live?: boolean; onStart: () => void; onBack: () => void }): JSX.Element {
   return (
-    <div className="menu">
+    <MenuFrame subtitle={props.live ? 'LIVE patrol briefing' : 'Drill briefing'}>
       <div className={`briefing ${props.live ? 'live-brief' : ''}`}>
         {props.live ? <div className="live-banner">LIVE</div> : null}
         <h1 className="hero-title">{props.drill.name}</h1>
@@ -64,7 +68,7 @@ export function Briefing(props: { drill: DrillDef; live?: boolean; onStart: () =
           <button type="button" className="btn" onClick={props.onBack}>Back</button>
         </div>
       </div>
-    </div>
+    </MenuFrame>
   )
 }
 
@@ -72,8 +76,7 @@ export function Customisation(props: { settings: Settings; onSettings: (s: Setti
   const s = props.settings
   const boat = PLATFORMS.find((p) => p.id === s.ownPlatformId) ?? PLATFORMS[0]
   return (
-    <div className="menu">
-      <div className="menu-card">
+    <MenuFrame subtitle="Fit and display">
         <h1 className="hero-title">Fit and display</h1>
         <div className="form-grid">
           <label className="field">
@@ -93,9 +96,10 @@ export function Customisation(props: { settings: Settings; onSettings: (s: Setti
           <label className="field">
             Theme
             <select value={s.theme} onChange={(e) => props.onSettings({ ...s, theme: e.target.value as Settings['theme'] })}>
+              <option value="raf">RAF ops-room</option>
               <option value="green">Green phosphor</option>
               <option value="amber">Amber phosphor</option>
-              <option value="glass">Glass console</option>
+              <option value="ice">Ice sector-ops</option>
             </select>
           </label>
           <label className="field">
@@ -152,15 +156,13 @@ export function Customisation(props: { settings: Settings; onSettings: (s: Setti
           ))}
         </div>
         <button type="button" className="btn" onClick={props.onBack}>Back</button>
-      </div>
-    </div>
+    </MenuFrame>
   )
 }
 
 export function Database(props: { onBack: () => void }): JSX.Element {
   return (
-    <div className="menu">
-      <div className="menu-card wide">
+    <MenuFrame wide subtitle="Platform database">
         <h1 className="hero-title">Platform database</h1>
         <table className="table">
           <thead>
@@ -193,15 +195,13 @@ export function Database(props: { onBack: () => void }): JSX.Element {
           </tbody>
         </table>
         <button type="button" className="btn" onClick={props.onBack}>Back</button>
-      </div>
-    </div>
+    </MenuFrame>
   )
 }
 
 export function GlossaryScreen(props: { onBack: () => void }): JSX.Element {
   return (
-    <div className="menu">
-      <div className="menu-card">
+    <MenuFrame subtitle="Glossary">
         <h1 className="hero-title">Glossary</h1>
         <dl>
           {GLOSSARY.map((g) => (
@@ -212,7 +212,6 @@ export function GlossaryScreen(props: { onBack: () => void }): JSX.Element {
           ))}
         </dl>
         <button type="button" className="btn" onClick={props.onBack}>Back</button>
-      </div>
-    </div>
+    </MenuFrame>
   )
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { DRILL_BY_ID } from '../data/drills'
 import type { DrillDef } from '../sim/types'
+import { MenuFrame } from './Chrome'
 import type { JSX } from 'react'
 
 const STEPS = [
@@ -34,8 +35,7 @@ export function Tutorial(props: { onStart: (d: DrillDef) => void; onBack: () => 
   const [i, setI] = useState(0)
   const step = STEPS[i]
   return (
-    <div className="menu">
-      <div className="menu-card">
+    <MenuFrame subtitle="Instruction">
         <h1 className="hero-title">Instruction</h1>
         <p>Step {i + 1} of {STEPS.length}</p>
         <h2>{step.title}</h2>
@@ -49,7 +49,6 @@ export function Tutorial(props: { onStart: (d: DrillDef) => void; onBack: () => 
           )}
           <button type="button" className="btn" onClick={props.onBack}>Back</button>
         </div>
-      </div>
-    </div>
+    </MenuFrame>
   )
 }

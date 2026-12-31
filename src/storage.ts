@@ -21,7 +21,7 @@ export const SETTINGS_KEY = 'fc.settings'
 export const SAVE_KEY = 'fc.save'
 export const DRILLS_KEY = 'fc.custom-drills'
 
-const THEMES: ThemeId[] = ['green', 'amber', 'glass']
+const THEMES: ThemeId[] = ['raf', 'green', 'amber', 'ice']
 const REALISMS: Realism[] = ['assisted', 'standard', 'manual']
 const DIFFICULTIES: Difficulty[] = ['training', 'standard', 'veteran', 'elite']
 const LAYOUTS: Settings['layout'][] = ['standard', 'sonar-focus', 'weapons-focus']
@@ -46,7 +46,7 @@ function astuteLoadout(): string[] {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  theme: 'green',
+  theme: 'raf',
   realism: 'assisted',
   sound: true,
   ownPlatformId: 'astute',
@@ -109,11 +109,12 @@ function parseJson(raw: string): unknown {
 
 function sanitiseSettings(raw: unknown): Settings {
   const src = isRecord(raw) ? raw : {}
+  const themeRaw = src.theme === 'glass' ? 'ice' : src.theme
   const ownPlatformId = asString(src.ownPlatformId, DEFAULT_SETTINGS.ownPlatformId)
   const platform = PLATFORM_BY_ID[ownPlatformId] ?? PLATFORM_BY_ID[DEFAULT_OWN_PLATFORM]
   const loadoutRaw = Array.isArray(src.loadout) ? src.loadout.filter((x): x is string => typeof x === 'string') : []
   return {
-    theme: oneOf(src.theme, THEMES, DEFAULT_SETTINGS.theme),
+    theme: oneOf(themeRaw, THEMES, DEFAULT_SETTINGS.theme),
     realism: oneOf(src.realism, REALISMS, DEFAULT_SETTINGS.realism),
     sound: asBoolean(src.sound, DEFAULT_SETTINGS.sound),
     ownPlatformId: platform?.id ?? DEFAULT_SETTINGS.ownPlatformId,
