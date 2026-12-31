@@ -11,7 +11,7 @@ import ctypes, os, pathlib, shutil, subprocess, sys, threading, winreg
 
 APP = 'Fire Control'
 VERSION = '1.0'
-PUBLISHER = 'Woodside Technology'
+PUBLISHER = 'Woodside Technology Limited t/a MaydayUK'
 EXE = 'FireControl.exe'
 REG_KEY = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\FireControl'
 NO_WINDOW = 0x08000000

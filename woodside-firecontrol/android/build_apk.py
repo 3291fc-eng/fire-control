@@ -67,7 +67,7 @@ if not ks.exists():
     pw = pw_file.read_text(encoding='utf-8').strip()
     run(JDK / 'bin' / 'keytool.exe', '-genkeypair', '-keystore', ks, '-alias', 'firecontrol', '-keyalg', 'RSA',
         '-keysize', '3072', '-validity', '10000', '-storepass', pw, '-keypass', pw,
-        '-dname', 'CN=Fire Control, O=Woodside Technology')
+        '-dname', 'CN=Fire Control, O=Woodside Technology Limited t/a MaydayUK')
 pw = pw_file.read_text(encoding='utf-8').strip()
 run(BT / 'apksigner.bat', 'sign', '--ks', ks, '--ks-key-alias', 'firecontrol', '--ks-pass', 'pass:' + pw,
     '--key-pass', 'pass:' + pw, '--out', APK, OUT / 'aligned.apk')

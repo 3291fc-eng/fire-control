@@ -23,11 +23,11 @@ jobs:
         run: python woodside-firecontrol/tools/check_fc.py
       - name: Install PyInstaller
         run: pip install pyinstaller pillow websockets
-      - name: Build FireControl.exe
+      - name: Build FireControl.exe (self-contained onefile with version info)
         working-directory: woodside-firecontrol
-        run: pyinstaller --noconfirm --clean --name FireControl FireControl.pyw
+        run: pyinstaller --noconfirm --clean --onefile --name FireControl --version-file version-info.txt FireControl.pyw
       - name: Upload EXE artifact
         uses: actions/upload-artifact@v4
         with:
           name: FireControl-windows-exe
-          path: woodside-firecontrol/dist/FireControl/FireControl.exe
+          path: woodside-firecontrol/dist/FireControl.exe

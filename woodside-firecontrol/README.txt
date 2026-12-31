@@ -1,5 +1,5 @@
 ﻿FIRE CONTROL 1.0  -  AIR SURVEILLANCE, SPACE PICTURE & WEAPONS DIRECTION CONSOLE
-Woodside Technology. Built on Sky Control 1.13: every 1.13 tab and feature is retained.
+Woodside Technology Limited t/a MaydayUK. Built on Sky Control 1.13: every 1.13 tab and feature is retained.
 
 RUN
   "Fire Control" desktop / Start Menu shortcut.
