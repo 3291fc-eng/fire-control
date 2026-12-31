@@ -54,11 +54,11 @@ If the first paint is blank, confirm the dev server is on 1212 and that `index.h
 3. Start **LIVE**, a preset drill, or a custom drill. Read the briefing, then **Proceed**.
 4. On the console:
    - Left: track store (Sierra tracks; promote to Master).
-   - Centre: numbered displays `01`–`08`.
+   - Centre: numbered displays `01`–`09`.
    - Right: ship control, weapon control, communications, damage control.
    - Bottom: operations log and own-ship status.
 5. Time: `1`–`6` select compression, `Space` holds, `Tab` cycles displays.
-6. Build a picture on broadband BTR, LOFAR, and bearing-time. Enter a solution on **05 Fire control**. Use **07 Torpedo** / **08 Missile** for presets, then the weapon panel to flood, equalise, open the door, and fire.
+6. Build a picture on broadband BTR, LOFAR, and bearing-time. Enter a solution on **05 Fire control**. Use **07 Torpedo** / **08 Missile** for presets, then the weapon panel to flood, equalise, open the door, and fire. Use **09 Strategic** for SLBM aim, notional warhead configs and authenticated launch.
 7. **Save** writes the current drill. **Secure** ends the serial and opens the debrief. **Continue** on the menu restores a save.
 
 ## Source map
@@ -77,6 +77,7 @@ If the first paint is blank, confirm the dev server is on 1212 and that `index.h
 | `src/ui/Displays.tsx` | Canvas displays: plot, BTR, LOFAR, bearing-time, TMA, periscope |
 | `src/ui/Panels.tsx` | Ship, weapons, comms, damage, log, `applyTheme` |
 | `src/ui/WeaponScreens.tsx` | Torpedo and missile preset screens |
+| `src/ui/StrategicScreen.tsx` | Strategic (SLBM) launch config and release screen |
 | `src/ui/Editor.tsx` | Custom drill editor, JSON import/export |
 | `src/ui/Tutorial.tsx` | Instruction steps |
 | `src/ui/Debrief.tsx` | Score, replay, timeline |
@@ -88,7 +89,7 @@ If the first paint is blank, confirm the dev server is on 1212 and that `index.h
 | `src/sim/math.ts` | Bearings, wrap, destination point, formatting |
 | `src/sim/live.ts` | LIVE drill generator |
 | `src/sim/scoring.ts` | Debrief score |
-| `src/data/*.ts` | Platforms, surface ships, weapons, regions, drills, glossary |
+| `src/data/*.ts` | Platforms, surface ships, weapons, strategic configs, regions, drills, glossary |
 | `src/storage.ts` | Settings, save game, custom drills |
 | `src/audio/sound.ts` | Click, ping, flood, launch, ambient |
 | `public/firecontrol.ico`, `public/firecontrol.png` | Radar PPI mark |
@@ -185,6 +186,8 @@ Menus, briefing, editor, glossary, database, instruction, and debrief use `MenuF
 **Surface contacts** — `src/data/surface.ts`.
 
 **Weapons** — `src/data/weapons.ts`. `kind` is `torpedo`, `asw-torpedo`, `cruise`, `asuw`, `slbm`, or `decoy`. Tube load filters SLBM out of the ordinary tube list.
+
+**Strategic launch** — `src/data/strategic.ts` holds notional warhead/yield options and launch presets; `src/ui/StrategicScreen.tsx` is display 09; `FireControlSim.setStrategicConfig()` / `launchStrategic()` apply the config and run the release checks (strategic missiles embarked, two-officer EAM authentication, 30–60 m launch depth). All warhead figures are game figures only.
 
 **Regions** — `src/data/regions.ts`. Width/height in nautical miles, origin lat/lon, shelf/ice flags, typical layer.
 

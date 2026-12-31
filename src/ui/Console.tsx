@@ -18,6 +18,7 @@ import {
 import { StationIdentity } from './Chrome'
 import { CommsPanel, DamagePanel, LogPanel, ShipPanel, WeaponPanel } from './Panels'
 import { MissileScreen, TorpedoScreen } from './WeaponScreens'
+import { StrategicScreen } from './StrategicScreen'
 import type { JSX } from 'react'
 
 const COMPRESSIONS = [1, 2, 4, 8, 16, 32, 60]
@@ -227,6 +228,7 @@ export function Console(props: {
             {tab === 'scope' ? <ScopeDisplay snap={snap} /> : null}
             {tab === 'torpedo' ? <TorpedoScreen sim={sim} snap={snap} /> : null}
             {tab === 'missile' ? <MissileScreen sim={sim} snap={snap} /> : null}
+            {tab === 'strategic' ? <StrategicScreen sim={sim} snap={snap} /> : null}
           </div>
         </main>
 

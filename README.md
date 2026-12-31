@@ -19,7 +19,7 @@ The main station uses a four-part combat layout on desktop:
 
 - Top: identity bar, status tiles, Zulu clock, sensor-chain LEDs, time controls
 - Left: track store
-- Centre: numbered displays 01–08, including the PPI-style tactical plot
+- Centre: numbered displays 01–09, including the PPI-style tactical plot
 - Right: ship, weapon, communications and damage panels
 - Bottom: the operations log and status bar
 
@@ -45,6 +45,7 @@ Four display themes are available by applying a class to `body` or `#root`:
 - Surface groups, helicopters, sonobuoys, mines and under-ice operations
 - Rules of engagement: weapons hold, tight or free
 - Communications, including Emergency Action Messages (EAMs) and launch drills
+- Strategic launch display (09) with SLBM aim and warhead configs, launch presets and two-officer release checks — notional game figures only
 - Damage control for fire, flooding, hot-run and reactor casualties
 - Preset drills across the GIUK Gap, Barents Sea, North Atlantic, South China Sea, Mediterranean and Arctic
 - Custom drill editor, glossary, platform database and scored debrief
@@ -56,3 +57,7 @@ Own-ship and contact data cover a wide set of submarines, escorts, merchants and
 ## Emergency Action Messages
 
 EAMs on the communications station are message traffic used for authentication and launch-drill procedure. Authenticators, two-person checks and launch sequences exist only inside this application.
+
+## Archived source
+
+`woodside-firecontrol/` holds the imported Woodside Technology Fire Control 1.0 source set (desktop patch tools, Android and hub web editions). See `woodside-firecontrol/IMPORTED.md` for layout and contents.

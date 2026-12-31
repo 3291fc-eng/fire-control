@@ -1,5 +1,6 @@
 import { PLATFORM_BY_ID } from '../data/platforms'
 import { REGION_BY_ID } from '../data/regions'
+import { DEFAULT_STRATEGIC_CONFIG, WARHEAD_OPTIONS } from '../data/strategic'
 import { SURFACE_BY_ID } from '../data/surface'
 import { WEAPON_BY_ID } from '../data/weapons'
 import { BATHY_H, BATHY_W, generateBathymetry, sampleDepth } from './bathy'
@@ -30,6 +31,7 @@ import type {
   Settings,
   SimSnapshot,
   Solution,
+  StrategicConfig,
   Track,
   Tube,
   WeaponPreset,
@@ -120,6 +122,7 @@ export class FireControlSim {
     headingBiasDeg: 0,
     altTrimM: 0,
   }
+  strategic: StrategicConfig = { ...DEFAULT_STRATEGIC_CONFIG }
   logs: LogEntry[] = []
   eams: EamMessage[] = []
   casualty: Casualty = { kind: 'none', severity: 0, startedAt: 0, resolved: true, tubeIndex: null }
@@ -212,6 +215,7 @@ export class FireControlSim {
       selectedTrackId: this.selectedTrackId,
       selectedTube: this.selectedTube,
       preset: { ...this.preset },
+      strategic: { ...this.strategic },
       env: { ...this.drill.environment },
       regionId: this.drill.regionId,
       roe: this.drill.roe,
@@ -401,6 +405,50 @@ export class FireControlSim {
 
   setPreset(p: Partial<WeaponPreset>): void {
     this.preset = { ...this.preset, ...p }
+  }
+
+  setStrategicConfig(p: Partial<StrategicConfig>): void {
+    this.strategic = { ...this.strategic, ...p }
+  }
+
+  launchStrategic(): string {
+    if (!this.own.slbmReady) return 'No strategic missiles embarked.'
+    if (!this.own.launchAuthorised) return 'Launch not authorised. Authenticate a launch EAM as both officers.'
+    if (this.own.depthM > 60 || this.own.depthM < 30) return 'Come to launch depth, 30 to 60 metres.'
+    const cfg = this.strategic
+    const def = WEAPON_BY_ID[cfg.missileId]
+    if (!def || def.kind !== 'slbm') return 'Select a strategic missile.'
+    const vehicles = cfg.warhead === 'multiple' ? Math.min(8, Math.max(2, Math.round(cfg.vehicles))) : 1
+    const rangeNm = cfg.rangeNm > 0 ? Math.min(def.rangeNm, cfg.rangeNm) : def.rangeNm
+    for (let v = 0; v < vehicles; v += 1) {
+      const bearing = wrap360(cfg.bearingDeg + (v - (vehicles - 1) / 2) * 1.5)
+      this.entities.push(blankEntity({
+        id: `wpn-${this.nextId++}`,
+        name: def.name,
+        kind: 'missile',
+        allegiance: 'own',
+        x: this.own.x,
+        y: this.own.y,
+        depthM: this.own.depthM,
+        courseDeg: bearing,
+        speedKt: def.speedKt,
+        orderedCourse: bearing,
+        orderedSpeed: def.speedKt,
+        weaponDefId: def.id,
+        enabled: true,
+        fuelNm: rangeNm,
+        runToEnableNm: 0,
+        noiseQuietDb: 150,
+        noiseFlankDb: 158,
+        quietSpeedKt: 20,
+      }))
+    }
+    this.launchDone = true
+    const warhead = WARHEAD_OPTIONS.find((w) => w.id === cfg.warhead)?.label ?? cfg.warhead
+    this.log('Weps', `Strategic launch: ${def.name}, ${vehicles} vehicle(s), bearing ${cfg.bearingDeg.toFixed(0)}°, range ${rangeNm.toFixed(0)} nm, ${warhead}${cfg.warhead === 'inert' ? '' : `, ${cfg.yieldKt} kt notional`}.`)
+    this.alert('Strategic launch sequence complete.')
+    this.markObjective('launch-drill')
+    return 'Launch sequence complete.'
   }
 
   fireTube(i: number): string {

@@ -14,7 +14,8 @@ export type SeekerType = 'passive' | 'active' | 'wire-passive-active' | 'inertia
 export type MineKind = 'moored' | 'bottom' | 'rising'
 export type Roe = 'weapons-hold' | 'weapons-tight' | 'weapons-free'
 export type TubeState = 'dry' | 'flooding' | 'flooded' | 'equalising' | 'equalised' | 'door-open' | 'empty' | 'hot-run'
-export type DisplayId = 'geo' | 'waterfall' | 'lofar' | 'btime' | 'tma' | 'scope' | 'esm' | 'torpedo' | 'missile'
+export type DisplayId = 'geo' | 'waterfall' | 'lofar' | 'btime' | 'tma' | 'scope' | 'esm' | 'torpedo' | 'missile' | 'strategic'
+export type StrategicWarhead = 'inert' | 'single' | 'multiple'
 export type StationId = 'sonar' | 'tma' | 'weapons' | 'ship' | 'comms' | 'damage' | 'scope'
 export type GameScreen =
   | 'menu' | 'briefing' | 'console' | 'debrief' | 'editor' | 'tutorial'
@@ -159,6 +160,15 @@ export interface WeaponPreset {
   missileRangeNm: number
   headingBiasDeg: number
   altTrimM: number
+}
+
+export interface StrategicConfig {
+  missileId: string
+  bearingDeg: number
+  rangeNm: number
+  warhead: StrategicWarhead
+  yieldKt: number
+  vehicles: number
 }
 
 export interface Entity {
@@ -366,6 +376,7 @@ export interface SimSnapshot {
   selectedTrackId: string | null
   selectedTube: number
   preset: WeaponPreset
+  strategic: StrategicConfig
   env: Environment
   regionId: string
   roe: Roe

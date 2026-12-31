@@ -5,7 +5,7 @@ import { bearingRateDegPerMin, ekelundRangeNm } from '../sim/tma'
 import { clamp, destPoint, formatBearing, formatTime, wrap180, wrap360 } from '../sim/math'
 import type { Entity, SimSnapshot, Track } from '../sim/types'
 
-export type DisplayTab = 'geo' | 'waterfall' | 'lofar' | 'btime' | 'tma' | 'scope' | 'torpedo' | 'missile'
+export type DisplayTab = 'geo' | 'waterfall' | 'lofar' | 'btime' | 'tma' | 'scope' | 'torpedo' | 'missile' | 'strategic'
 
 export const DISPLAY_TABS: { id: DisplayTab; label: string }[] = [
   { id: 'geo', label: '01 Tactical plot' },
@@ -16,6 +16,7 @@ export const DISPLAY_TABS: { id: DisplayTab; label: string }[] = [
   { id: 'scope', label: '06 Periscope / ESM' },
   { id: 'torpedo', label: '07 Torpedo' },
   { id: 'missile', label: '08 Missile' },
+  { id: 'strategic', label: '09 Strategic' },
 ]
 
 interface Palette {
