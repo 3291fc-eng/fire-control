@@ -276,6 +276,13 @@ export function LogPanel(props: { snap: SimSnapshot }): JSX.Element {
 }
 
 export function applyTheme(settings: Settings): void {
-  document.body.classList.remove('theme-green', 'theme-amber', 'theme-glass')
-  document.body.classList.add(`theme-${settings.theme}`)
+  const themes = ['theme-raf', 'theme-green', 'theme-amber', 'theme-ice', 'theme-glass']
+  document.body.classList.remove(...themes)
+  document.documentElement.classList.remove(...themes)
+  const root = document.getElementById('root')
+  root?.classList.remove(...themes)
+  const cls = `theme-${settings.theme}`
+  document.body.classList.add(cls)
+  document.documentElement.classList.add(cls)
+  root?.classList.add(cls)
 }

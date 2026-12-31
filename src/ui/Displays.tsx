@@ -8,14 +8,14 @@ import type { Entity, SimSnapshot, Track } from '../sim/types'
 export type DisplayTab = 'geo' | 'waterfall' | 'lofar' | 'btime' | 'tma' | 'scope' | 'torpedo' | 'missile'
 
 export const DISPLAY_TABS: { id: DisplayTab; label: string }[] = [
-  { id: 'geo', label: 'Tactical plot' },
-  { id: 'waterfall', label: 'Broadband BTR' },
-  { id: 'lofar', label: 'LOFAR' },
-  { id: 'btime', label: 'Bearing-time' },
-  { id: 'tma', label: 'Fire control' },
-  { id: 'scope', label: 'Periscope / ESM' },
-  { id: 'torpedo', label: 'Torpedo' },
-  { id: 'missile', label: 'Missile' },
+  { id: 'geo', label: '01 Tactical plot' },
+  { id: 'waterfall', label: '02 Broadband BTR' },
+  { id: 'lofar', label: '03 LOFAR' },
+  { id: 'btime', label: '04 Bearing-time' },
+  { id: 'tma', label: '05 Fire control' },
+  { id: 'scope', label: '06 Periscope / ESM' },
+  { id: 'torpedo', label: '07 Torpedo' },
+  { id: 'missile', label: '08 Missile' },
 ]
 
 interface Palette {
@@ -29,6 +29,12 @@ interface Palette {
   hostile: string
   master: string
   water: string
+  ring: string
+  ring2: string
+  sweep: string
+  hud: string
+  phosphor: string
+  glass: string
 }
 
 function readPalette(el: HTMLElement): Palette {
@@ -38,17 +44,31 @@ function readPalette(el: HTMLElement): Palette {
     return x || fallback
   }
   return {
-    bg: v('--console-bg', '#03140a'),
-    fg: v('--console-fg', '#7dff9a'),
-    dim: v('--console-dim', '#2f7a48'),
-    grid: v('--console-grid', '#143d24'),
-    warn: v('--console-warn', '#e6c35c'),
+    bg: v('--console-bg', '#010705'),
+    fg: v('--console-fg', '#3dff7a'),
+    dim: v('--console-dim', '#6f90a8'),
+    grid: v('--console-grid', '#1f7a50'),
+    warn: v('--console-warn', '#f2b632'),
     bad: v('--console-bad', '#ff5a4a'),
-    own: v('--console-own', '#9dffc0'),
+    own: v('--console-own', '#7dffb2'),
     hostile: v('--console-hostile', '#ff7a62'),
-    master: v('--console-master', '#ffe08a'),
-    water: v('--console-water', '#062016'),
+    master: v('--console-master', '#f2b632'),
+    water: v('--console-water', '#04170f'),
+    ring: v('--ring', '#1f7a50'),
+    ring2: v('--ring2', '#124a31'),
+    sweep: v('--sweep', '#7dffb2'),
+    hud: v('--hud', '#9bbcd2'),
+    phosphor: v('--phosphor', '#3dff7a'),
+    glass: v('--scope-glass', '#04170f'),
   }
+}
+
+function currentTheme(): 'raf' | 'green' | 'amber' | 'ice' {
+  const cls = document.body.className
+  if (cls.includes('theme-amber')) return 'amber'
+  if (cls.includes('theme-ice')) return 'ice'
+  if (cls.includes('theme-green')) return 'green'
+  return 'raf'
 }
 
 function sizeCanvas(canvas: HTMLCanvasElement): { ctx: CanvasRenderingContext2D; w: number; h: number } | null {
@@ -137,6 +157,39 @@ function matrixShape(m: number[][]): { rows: number; cols: number } {
 
 function sonarColour(t: number): [number, number, number] {
   const x = clamp(t, 0, 1)
+  const theme = currentTheme()
+  if (theme === 'amber') {
+    if (x < 0.18) {
+      const u = x / 0.18
+      return [Math.floor(8 + u * 18), Math.floor(4 + u * 10), Math.floor(1 + u * 2)]
+    }
+    if (x < 0.55) {
+      const u = (x - 0.18) / 0.37
+      return [Math.floor(26 + u * 90), Math.floor(14 + u * 50), Math.floor(3 + u * 8)]
+    }
+    if (x < 0.82) {
+      const u = (x - 0.55) / 0.27
+      return [Math.floor(116 + u * 100), Math.floor(64 + u * 80), Math.floor(11 + u * 30)]
+    }
+    const u = (x - 0.82) / 0.18
+    return [Math.floor(216 + u * 39), Math.floor(144 + u * 80), Math.floor(41 + u * 90)]
+  }
+  if (theme === 'ice') {
+    if (x < 0.18) {
+      const u = x / 0.18
+      return [Math.floor(2 + u * 6), Math.floor(8 + u * 18), Math.floor(14 + u * 28)]
+    }
+    if (x < 0.55) {
+      const u = (x - 0.18) / 0.37
+      return [Math.floor(8 + u * 20), Math.floor(26 + u * 70), Math.floor(42 + u * 90)]
+    }
+    if (x < 0.82) {
+      const u = (x - 0.55) / 0.27
+      return [Math.floor(28 + u * 70), Math.floor(96 + u * 80), Math.floor(132 + u * 70)]
+    }
+    const u = (x - 0.82) / 0.18
+    return [Math.floor(98 + u * 120), Math.floor(176 + u * 50), Math.floor(202 + u * 40)]
+  }
   if (x < 0.18) {
     const u = x / 0.18
     return [Math.floor(2 + u * 6), Math.floor(10 + u * 28), Math.floor(8 + u * 14)]
@@ -174,7 +227,7 @@ function paintGram(
     const row = data[r] ?? []
     for (let c = 0; c < cols; c++) {
       const raw = clamp((row[c] ?? 0) / peak, 0, 1)
-      const t = clamp(Math.pow(raw, 0.42) * 1.25, 0, 1)
+      const t = clamp(Math.pow(raw, 0.55) * 1.05, 0, 1)
       const [cr, cg, cb] = sonarColour(t)
       const i = (r * cols + c) * 4
       img.data[i] = cr
@@ -202,7 +255,14 @@ export function GeoDisplay(props: { snap: SimSnapshot }): JSX.Element {
   const draw = (ctx: CanvasRenderingContext2D, w: number, h: number, canvas: HTMLCanvasElement): void => {
     const pal = readPalette(canvas)
     const region = REGION_BY_ID[snap.regionId] ?? REGION_BY_ID.natlantic
-    ctx.fillStyle = pal.water
+    const bezel = Math.max(36, Math.min(w, h) / 2 - 28)
+    const ox = w / 2
+    const oy = h / 2
+    const g = ctx.createRadialGradient(ox, oy, bezel * 0.05, ox, oy, Math.max(w, h) * 0.72)
+    g.addColorStop(0, pal.glass)
+    g.addColorStop(0.7, pal.water)
+    g.addColorStop(1, pal.bg)
+    ctx.fillStyle = g
     ctx.fillRect(0, 0, w, h)
 
     const base = Math.min(w / region.widthNm, h / region.heightNm) * 0.92
@@ -217,12 +277,16 @@ export function GeoDisplay(props: { snap: SimSnapshot }): JSX.Element {
     const cy = h / 2 + panY
     const toX = (x: number): number => cx + x * scale
     const toY = (y: number): number => cy - y * scale
+    const own = snap.own
+    const ownX = toX(own.x)
+    const ownY = toY(own.y)
 
     const stepNm = zoom > 2.4 ? 5 : zoom > 1.2 ? 10 : 20
-    ctx.strokeStyle = pal.grid
+    ctx.strokeStyle = pal.ring2
     ctx.lineWidth = 1
     ctx.font = '10px ui-monospace, Consolas, monospace'
-    ctx.fillStyle = pal.dim
+    ctx.fillStyle = pal.hud
+    ctx.globalAlpha = 0.45
     for (let x = -region.widthNm / 2; x <= region.widthNm / 2; x += stepNm) {
       ctx.beginPath()
       ctx.moveTo(toX(x), toY(-region.heightNm / 2))
@@ -235,13 +299,14 @@ export function GeoDisplay(props: { snap: SimSnapshot }): JSX.Element {
       ctx.lineTo(toX(region.widthNm / 2), toY(y))
       ctx.stroke()
     }
+    ctx.globalAlpha = 1
 
     const contours = [50, 100, 200, 500, 1000, 2000, 3000]
     const nx = 48
     const ny = 40
     for (const depth of contours) {
-      ctx.strokeStyle = pal.dim
-      ctx.globalAlpha = 0.55
+      ctx.strokeStyle = pal.ring
+      ctx.globalAlpha = 0.42
       ctx.beginPath()
       for (let iy = 0; iy < ny; iy++) {
         for (let ix = 0; ix < nx; ix++) {
@@ -269,8 +334,61 @@ export function GeoDisplay(props: { snap: SimSnapshot }): JSX.Element {
       ctx.globalAlpha = 1
     }
 
-    ctx.strokeStyle = pal.fg
+    ctx.strokeStyle = pal.phosphor
+    ctx.globalAlpha = 0.7
     ctx.strokeRect(toX(-region.widthNm / 2), toY(region.heightNm / 2), region.widthNm * scale, region.heightNm * scale)
+    ctx.globalAlpha = 1
+
+    const ringStep = zoom > 2.4 ? 5 : zoom > 1.2 ? 10 : 20
+    for (let n = 1; n <= 6; n++) {
+      const rr = n * ringStep * scale
+      ctx.strokeStyle = n % 2 === 0 ? pal.ring : pal.ring2
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.arc(ownX, ownY, rr, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.fillStyle = pal.hud
+      ctx.fillText(`${n * ringStep}`, ownX + rr * 0.707 + 2, ownY - rr * 0.707 - 2)
+    }
+
+    ctx.strokeStyle = pal.ring2
+    ctx.globalAlpha = 0.45
+    for (let b = 0; b < 360; b += 30) {
+      const rad = (b * Math.PI) / 180
+      ctx.beginPath()
+      ctx.moveTo(ownX, ownY)
+      ctx.lineTo(ownX + Math.sin(rad) * bezel, ownY - Math.cos(rad) * bezel)
+      ctx.stroke()
+    }
+    ctx.globalAlpha = 1
+
+    const sweepDeg = ((performance.now() / 1000) * 18) % 360
+    ctx.save()
+    ctx.translate(ownX, ownY)
+    ctx.rotate((sweepDeg * Math.PI) / 180)
+    if (typeof ctx.createConicGradient === 'function') {
+      const sg = ctx.createConicGradient(-Math.PI / 2, 0, 0)
+      sg.addColorStop(0, pal.sweep)
+      sg.addColorStop(0.12, 'rgba(0,0,0,0)')
+      sg.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.globalAlpha = 0.22
+      ctx.fillStyle = sg
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.arc(0, 0, bezel, -Math.PI / 2, -Math.PI / 2 + Math.PI * 0.75, false)
+      ctx.closePath()
+      ctx.fill()
+    }
+    ctx.globalAlpha = 0.55
+    ctx.strokeStyle = pal.sweep
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(0, 0)
+    ctx.lineTo(0, -bezel)
+    ctx.stroke()
+    ctx.restore()
+    ctx.globalAlpha = 1
+    ctx.lineWidth = 1
 
     if (snap.history.length > 1) {
       ctx.strokeStyle = pal.own
@@ -286,16 +404,15 @@ export function GeoDisplay(props: { snap: SimSnapshot }): JSX.Element {
       ctx.globalAlpha = 1
     }
 
-    const own = snap.own
     for (const track of snap.tracks) {
       const sel = track.id === snap.selectedTrackId
-      ctx.strokeStyle = track.master ? pal.master : sel ? pal.fg : pal.dim
+      ctx.strokeStyle = track.master ? pal.master : sel ? pal.phosphor : pal.dim
       ctx.lineWidth = sel || track.master ? 1.6 : 1
       ctx.setLineDash(track.lost ? [4, 4] : [])
       const len = Math.max(region.widthNm, region.heightNm)
       const end = destPoint(own.x, own.y, track.lastBearing, len)
       ctx.beginPath()
-      ctx.moveTo(toX(own.x), toY(own.y))
+      ctx.moveTo(ownX, ownY)
       ctx.lineTo(toX(end.x), toY(end.y))
       ctx.stroke()
       ctx.setLineDash([])
@@ -308,33 +425,40 @@ export function GeoDisplay(props: { snap: SimSnapshot }): JSX.Element {
       if (!track) continue
       const pos = destPoint(own.x, own.y, track.lastBearing, sol.rangeNm)
       const aged = destPoint(pos.x, pos.y, sol.courseDeg, (sol.speedKt * Math.max(0, snap.time - sol.updatedAt)) / 3600)
+      const sx = toX(aged.x)
+      const sy = toY(aged.y)
       ctx.strokeStyle = pal.master
       ctx.beginPath()
-      ctx.arc(toX(aged.x), toY(aged.y), 7, 0, Math.PI * 2)
+      ctx.arc(sx, sy, 7, 0, Math.PI * 2)
       ctx.stroke()
       const nose = destPoint(aged.x, aged.y, sol.courseDeg, 2.2)
       ctx.beginPath()
-      ctx.moveTo(toX(aged.x), toY(aged.y))
+      ctx.moveTo(sx, sy)
       ctx.lineTo(toX(nose.x), toY(nose.y))
       ctx.stroke()
       ctx.fillStyle = pal.master
-      ctx.fillText(`${sol.rangeNm.toFixed(1)} nm  ${sol.courseDeg.toFixed(0)}°  ${sol.speedKt.toFixed(0)} kt`, toX(aged.x) + 9, toY(aged.y) - 4)
+      ctx.fillText(`${sol.rangeNm.toFixed(1)} nm  ${sol.courseDeg.toFixed(0)}°  ${sol.speedKt.toFixed(0)} kt`, sx + 9, sy - 4)
+      if (track.id === snap.selectedTrackId) {
+        ctx.strokeStyle = '#ffffff'
+        ctx.lineWidth = 2
+        for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+          const bx = sx + dx * 11
+          const by = sy + dy * 11
+          ctx.beginPath()
+          ctx.moveTo(bx, by)
+          ctx.lineTo(bx - dx * 5, by)
+          ctx.moveTo(bx, by)
+          ctx.lineTo(bx, by - dy * 5)
+          ctx.stroke()
+        }
+        ctx.lineWidth = 1
+      }
     }
 
-    ctx.strokeStyle = pal.grid
-    ctx.globalAlpha = 0.7
-    for (const ring of [5, 10, 20]) {
-      ctx.beginPath()
-      ctx.arc(toX(own.x), toY(own.y), ring * scale, 0, Math.PI * 2)
-      ctx.stroke()
-      ctx.fillStyle = pal.dim
-      ctx.fillText(`${ring} nm`, toX(own.x) + ring * scale + 4, toY(own.y) - 4)
-    }
-    ctx.globalAlpha = 1
     const ahead = destPoint(own.x, own.y, own.courseDeg, 4)
     ctx.strokeStyle = pal.own
     ctx.beginPath()
-    ctx.moveTo(toX(own.x), toY(own.y))
+    ctx.moveTo(ownX, ownY)
     ctx.lineTo(toX(ahead.x), toY(ahead.y))
     ctx.stroke()
 
@@ -380,7 +504,7 @@ export function GeoDisplay(props: { snap: SimSnapshot }): JSX.Element {
     }
 
     ctx.save()
-    ctx.translate(toX(own.x), toY(own.y))
+    ctx.translate(ownX, ownY)
     ctx.rotate((own.courseDeg * Math.PI) / 180)
     ctx.fillStyle = pal.own
     ctx.beginPath()
@@ -392,21 +516,45 @@ export function GeoDisplay(props: { snap: SimSnapshot }): JSX.Element {
     ctx.fill()
     ctx.restore()
 
-    ctx.fillStyle = pal.fg
-    ctx.font = '11px ui-monospace, Consolas, monospace'
-    ctx.fillText('N', w - 22, 18)
+    ctx.strokeStyle = pal.ring
+    ctx.lineWidth = 2
     ctx.beginPath()
-    ctx.moveTo(w - 18, 36)
-    ctx.lineTo(w - 18, 22)
-    ctx.lineTo(w - 22, 28)
-    ctx.moveTo(w - 18, 22)
-    ctx.lineTo(w - 14, 28)
-    ctx.strokeStyle = pal.fg
+    ctx.arc(ox, oy, bezel, 0, Math.PI * 2)
     ctx.stroke()
+    ctx.lineWidth = 1
+    ctx.font = '9px ui-monospace, Consolas, monospace'
+    ctx.textAlign = 'center'
+    for (let b = 0; b < 360; b += 5) {
+      const major = b % 30 === 0
+      const ln = major ? 10 : b % 10 === 0 ? 6 : 3
+      const rad = (b * Math.PI) / 180
+      const s = Math.sin(rad)
+      const c = Math.cos(rad)
+      ctx.strokeStyle = major ? pal.hud : pal.dim
+      ctx.beginPath()
+      ctx.moveTo(ox + s * (bezel + 3), oy - c * (bezel + 3))
+      ctx.lineTo(ox + s * (bezel + 3 + ln), oy - c * (bezel + 3 + ln))
+      ctx.stroke()
+      if (major) {
+        ctx.fillStyle = pal.hud
+        ctx.fillText(String(b).padStart(3, '0'), ox + s * (bezel + 20), oy - c * (bezel + 20) + 3)
+      }
+    }
+    ctx.textAlign = 'left'
+
+    ctx.fillStyle = pal.hud
+    ctx.font = '10px ui-monospace, Consolas, monospace'
+    ctx.fillText(`RANGE RINGS ${ringStep} NM`, 10, 16)
+    ctx.fillText(region.name.toUpperCase(), 10, 28)
+    ctx.fillText(`OWN ${formatBearing(own.courseDeg)}  ${own.speedKt.toFixed(1)} KT  ${own.depthM.toFixed(0)} M`, 10, 40)
+    ctx.textAlign = 'right'
+    ctx.fillText(`TRK ${String(snap.tracks.length).padStart(2, '0')}  MST ${String(snap.tracks.filter((t) => t.master).length).padStart(2, '0')}`, w - 10, 16)
+    ctx.fillText('TACTICAL PLOT  PHOSPHOR', w - 10, 28)
+    ctx.textAlign = 'left'
 
     const scaleNm = scale > 8 ? 5 : scale > 3 ? 10 : 20
     const bar = scaleNm * scale
-    ctx.strokeStyle = pal.fg
+    ctx.strokeStyle = pal.hud
     ctx.beginPath()
     ctx.moveTo(12, h - 16)
     ctx.lineTo(12 + bar, h - 16)
@@ -415,12 +563,8 @@ export function GeoDisplay(props: { snap: SimSnapshot }): JSX.Element {
     ctx.moveTo(12 + bar, h - 20)
     ctx.lineTo(12 + bar, h - 12)
     ctx.stroke()
-    ctx.fillStyle = pal.fg
+    ctx.fillStyle = pal.hud
     ctx.fillText(`${scaleNm} nm`, 14, h - 22)
-
-    ctx.fillStyle = pal.dim
-    ctx.fillText(region.name, 10, 16)
-    ctx.fillText(`Own ${formatBearing(own.courseDeg)}  ${own.speedKt.toFixed(1)} kt  ${own.depthM.toFixed(0)} m`, 10, 30)
   }
 
   const { wrapRef, canvasRef } = useCanvasDraw(draw, `${snap.time}:${view.current.panX}:${view.current.panY}:${view.current.zoom}`)
@@ -466,16 +610,16 @@ export function WaterfallDisplay(props: { snap: SimSnapshot }): JSX.Element {
   const { snap } = props
   const draw = (ctx: CanvasRenderingContext2D, w: number, h: number, canvas: HTMLCanvasElement): void => {
     const pal = readPalette(canvas)
-    ctx.fillStyle = '#020806'
+    ctx.fillStyle = pal.bg
     ctx.fillRect(0, 0, w, h)
     const left = 42
     const top = 22
     const plotW = w - 78
     const plotH = h - 48
-    ctx.fillStyle = pal.fg
+    ctx.fillStyle = pal.phosphor
     ctx.font = '11px ui-monospace, Consolas, monospace'
     ctx.fillText('BROADBAND BEARING-TIME RECORD', left, 14)
-    ctx.fillStyle = pal.dim
+    ctx.fillStyle = pal.hud
     ctx.fillText(`OS ${formatBearing(snap.own.courseDeg)}  ${snap.own.speedKt.toFixed(1)} kt`, w - 210, 14)
     paintGram(ctx, snap.waterfall, left, top, plotW, plotH)
     ctx.strokeStyle = pal.grid
@@ -488,7 +632,7 @@ export function WaterfallDisplay(props: { snap: SimSnapshot }): JSX.Element {
       ctx.beginPath()
       ctx.moveTo(x, top)
       ctx.lineTo(x, top + plotH)
-      ctx.strokeStyle = 'rgba(80, 140, 100, 0.25)'
+      ctx.strokeStyle = pal.ring2
       ctx.stroke()
     }
     ctx.save()
@@ -531,14 +675,12 @@ export function LofarDisplay(props: { snap: SimSnapshot }): JSX.Element {
   const track = selectedTrack(snap)
   const draw = (ctx: CanvasRenderingContext2D, w: number, h: number, canvas: HTMLCanvasElement): void => {
     const pal = readPalette(canvas)
-    ctx.fillStyle = pal.bg
-    ctx.fillRect(0, 0, w, h)
     const data = snap.lofar
     const rows = data.length
     const cols = rows > 0 ? (data[0]?.length ?? 0) : 0
-    ctx.fillStyle = '#020806'
+    ctx.fillStyle = pal.bg
     ctx.fillRect(0, 0, w, h)
-    ctx.fillStyle = pal.fg
+    ctx.fillStyle = pal.phosphor
     ctx.font = '11px ui-monospace, Consolas, monospace'
     ctx.fillText(track ? `LOFAR  ${track.number}  ${track.classification || 'UNCLASSED'}  ${formatBearing(track.lastBearing)}` : 'LOFAR  no contact selected', 10, 14)
     if (!track || rows === 0 || cols === 0) {
@@ -551,7 +693,7 @@ export function LofarDisplay(props: { snap: SimSnapshot }): JSX.Element {
     const plotW = w - 58
     const plotH = h - 48
     paintGram(ctx, data, left, top, plotW, plotH)
-    ctx.strokeStyle = 'rgba(140, 230, 170, 0.55)'
+    ctx.strokeStyle = pal.ring
     ctx.lineWidth = 1
     for (const hz of [0, 50, 100, 150, 200, 250, 300, 350, 400]) {
       const x = left + (hz / 400) * plotW
@@ -569,7 +711,7 @@ export function LofarDisplay(props: { snap: SimSnapshot }): JSX.Element {
     }
     ctx.strokeStyle = pal.fg
     ctx.strokeRect(left, top, plotW, plotH)
-    ctx.fillStyle = '#d8ffe6'
+    ctx.fillStyle = pal.hud
     ctx.font = '11px ui-monospace, Consolas, monospace'
     for (const hz of [0, 50, 100, 200, 300, 400]) {
       const x = left + (hz / 400) * plotW
@@ -610,9 +752,9 @@ export function BearingTimeDisplay(props: { snap: SimSnapshot }): JSX.Element {
   const track = selectedTrack(snap)
   const draw = (ctx: CanvasRenderingContext2D, w: number, h: number, canvas: HTMLCanvasElement): void => {
     const pal = readPalette(canvas)
-    ctx.fillStyle = '#020806'
+    ctx.fillStyle = pal.bg
     ctx.fillRect(0, 0, w, h)
-    ctx.fillStyle = pal.fg
+    ctx.fillStyle = pal.phosphor
     ctx.font = '11px ui-monospace, Consolas, monospace'
     ctx.fillText(track ? `BEARING-TIME  ${track.number}` : 'BEARING-TIME', 48, 14)
     if (!track || track.bearings.length === 0) {
@@ -628,7 +770,7 @@ export function BearingTimeDisplay(props: { snap: SimSnapshot }): JSX.Element {
     const top = 22
     const plotW = w - 58
     const plotH = h - 46
-    ctx.strokeStyle = 'rgba(150, 235, 180, 0.7)'
+    ctx.strokeStyle = pal.ring
     ctx.lineWidth = 1
     for (let i = 0; i <= 6; i++) {
       const y = top + (plotH * i) / 6
@@ -636,7 +778,7 @@ export function BearingTimeDisplay(props: { snap: SimSnapshot }): JSX.Element {
       ctx.moveTo(left, y)
       ctx.lineTo(left + plotW, y)
       ctx.stroke()
-      ctx.fillStyle = '#d8ffe6'
+      ctx.fillStyle = pal.hud
       ctx.font = '11px ui-monospace, Consolas, monospace'
       ctx.fillText(`${(i * 60).toString().padStart(3, '0')}°`, 6, y + 3)
     }
@@ -663,7 +805,7 @@ export function BearingTimeDisplay(props: { snap: SimSnapshot }): JSX.Element {
       ctx.stroke()
       ctx.setLineDash([])
     }
-    ctx.strokeStyle = '#f4ff7a'
+    ctx.strokeStyle = pal.phosphor
     ctx.lineWidth = 2
     ctx.beginPath()
     let started = false
@@ -677,7 +819,7 @@ export function BearingTimeDisplay(props: { snap: SimSnapshot }): JSX.Element {
       } else ctx.lineTo(x, y)
     })
     ctx.stroke()
-    ctx.fillStyle = '#ffffff'
+    ctx.fillStyle = pal.fg
     samples.forEach((s) => {
       if (s.t < t0) return
       const x = left + ((s.t - t0) / span) * plotW

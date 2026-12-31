@@ -1,4 +1,4 @@
-export type ThemeId = 'green' | 'amber' | 'glass'
+export type ThemeId = 'raf' | 'green' | 'amber' | 'ice'
 export type Realism = 'assisted' | 'standard' | 'manual'
 export type Difficulty = 'training' | 'standard' | 'veteran' | 'elite'
 export type Nation =

@@ -18,11 +18,13 @@ class StationBoundary extends Component<{ children: ReactNode }, { message: stri
     if (this.state.message) {
       return (
         <div className="menu">
-          <div className="menu-card">
-            <h1 className="hero-title">Fire Control</h1>
-            <p>The station did not start. Reload to try again.</p>
-            <p>{this.state.message}</p>
-            <button type="button" className="btn primary" onClick={() => window.location.reload()}>Reload</button>
+          <div className="menu-body">
+            <div className="menu-card">
+              <h1 className="hero-title">Fire Control</h1>
+              <p>The station did not start. Reload to try again.</p>
+              <p>{this.state.message}</p>
+              <button type="button" className="btn primary" onClick={() => window.location.reload()}>Reload</button>
+            </div>
           </div>
         </div>
       )

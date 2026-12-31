@@ -15,11 +15,24 @@ import {
   WaterfallDisplay,
   type DisplayTab,
 } from './Displays'
+import { StationIdentity } from './Chrome'
 import { CommsPanel, DamagePanel, LogPanel, ShipPanel, WeaponPanel } from './Panels'
 import { MissileScreen, TorpedoScreen } from './WeaponScreens'
 import type { JSX } from 'react'
 
 const COMPRESSIONS = [1, 2, 4, 8, 16, 32, 60]
+
+function pictureState(snap: SimSnapshot): string {
+  if (snap.ended) return 'SECURE'
+  if (snap.paused) return 'HOLD'
+  if (snap.tracks.some((t) => t.master)) return 'MASTER'
+  if (snap.tracks.length > 0) return 'TRACKING'
+  return 'SEARCH'
+}
+
+function ledClass(state: 'on' | 'warn' | 'bad' | 'off'): string {
+  return `led ${state}`
+}
 
 export function Console(props: {
   sim: FireControlSim
@@ -71,47 +84,99 @@ export function Console(props: {
 
   const selected = snap.tracks.find((t) => t.id === snap.selectedTrackId) ?? null
   const region = REGION_BY_ID[snap.regionId]
+  const masters = snap.tracks.filter((t) => t.master).length
+  const tubesReady = snap.own.tubes.filter((t) => t.state === 'door-open' || t.state === 'equalised' || t.state === 'flooded').length
+  const sonarHeld = snap.tracks.filter((t) => !t.lost).length
 
   return (
     <div className={`console layout-${settings.layout}`}>
-      <header className="topbar">
-        <strong>{snap.drill.live ? 'LIVE' : snap.drill.name}</strong>
-        <span>{region?.name}</span>
-        <span>{formatTime(snap.time)}</span>
-        <span>{snap.paused ? 'HOLD' : `${snap.compression}×`}</span>
-        <div className="btn-row">
-          {COMPRESSIONS.map((n) => (
-            <button key={n} type="button" className={`btn ${snap.compression === n ? 'primary' : ''}`} onClick={() => sim.setCompression(n)}>
-              {n}×
-            </button>
-          ))}
-          <button type="button" className="btn" onClick={() => sim.setPaused(!snap.paused)}>{snap.paused ? 'Run' : 'Pause'}</button>
-          <button type="button" className="btn" onClick={onSave}>Save</button>
-          <button type="button" className="btn danger" onClick={onAbort}>Secure</button>
-        </div>
-      </header>
+      <StationIdentity
+        subtitle={`Submarine combat station · ${snap.own.name} · ${region?.name ?? snap.regionId}`}
+        extraClock={`SIM ${formatTime(snap.time)}  ${snap.paused ? 'HOLD' : `${snap.compression}×`}`}
+        tiles={[
+          { key: 'trk', value: String(snap.tracks.length).padStart(2, '0'), caption: 'Tracks' },
+          { key: 'mst', value: String(masters).padStart(2, '0'), caption: 'Masters' },
+          { key: 'tub', value: String(tubesReady).padStart(2, '0'), caption: 'Tubes ready' },
+          { key: 'hul', value: `${snap.own.health.toFixed(0)}%`, caption: 'Hull' },
+          { key: 'pic', value: pictureState(snap), caption: 'Picture' },
+        ]}
+      />
 
-      <div className="live-banner">{snap.alerts.length ? snap.alerts[snap.alerts.length - 1] : 'Weapon status: tubes loaded, outer doors shut.'}</div>
+      <div className="sensorbar">
+        <span className="chain-label">SENSOR CHAIN</span>
+        <span className={ledClass(sonarHeld > 0 ? 'on' : 'off')}>■ SONAR {sonarHeld > 0 ? 'HOLD' : 'SEARCH'}</span>
+        <span className={ledClass(snap.own.quietMode ? 'on' : snap.own.cavitation ? 'bad' : 'warn')}>
+          ■ {snap.own.quietMode ? 'QUIET' : snap.own.cavitation ? 'CAVITATION' : 'NOISE'}
+        </span>
+        <span className={ledClass(snap.own.mastRaised ? 'warn' : 'on')}>■ MASTS {snap.own.mastRaised ? 'RAISED' : 'HOUSED'}</span>
+        <span className={ledClass(snap.own.floatingWire ? 'on' : 'off')}>■ WIRE {snap.own.floatingWire ? 'STREAMED' : 'STOWED'}</span>
+        <span className={ledClass(snap.own.tubes.some((t) => t.state === 'door-open') ? 'warn' : 'on')}>
+          ■ TUBES {snap.own.tubes.some((t) => t.state === 'door-open') ? 'DOOR OPEN' : 'SHUT'}
+        </span>
+        <span className={ledClass(snap.own.reactorOk ? 'on' : 'bad')}>■ REACTOR {snap.own.reactorOk ? 'ONLINE' : 'SCRAM'}</span>
+        <span className={ledClass(snap.own.propulsionOk ? 'on' : 'warn')}>■ PROP {snap.own.propulsionOk ? 'AVAIL' : 'LIMITED'}</span>
+        <span className={ledClass(snap.own.grounded ? 'bad' : 'on')}>■ HULL {snap.own.grounded ? 'GROUNDING' : 'CLEAR'}</span>
+        <span className={ledClass(snap.casualty.kind !== 'none' && !snap.casualty.resolved ? 'bad' : 'on')}>
+          ■ DC {snap.casualty.kind !== 'none' && !snap.casualty.resolved ? snap.casualty.kind.toUpperCase() : 'CLEAR'}
+        </span>
+        <span className={ledClass(snap.roe === 'weapons-free' ? 'warn' : 'on')}>■ ROE {snap.roe.replace('weapons-', '').toUpperCase()}</span>
+      </div>
+
+      {snap.drill.live ? <div className="live-banner">LIVE</div> : null}
+      <div className={`alert-strip ${snap.alerts.length ? 'hot' : ''}`}>
+        {snap.alerts.length ? snap.alerts[snap.alerts.length - 1] : 'Weapon status: tubes loaded, outer doors shut.'}
+      </div>
+
+      <div className="ops-bar">
+        <span className="ops-meta">{snap.drill.live ? 'LIVE PATROL' : snap.drill.name}</span>
+        {COMPRESSIONS.map((n) => (
+          <button key={n} type="button" className={`btn ${snap.compression === n ? 'primary' : ''}`} onClick={() => sim.setCompression(n)}>
+            {n}×
+          </button>
+        ))}
+        <button type="button" className="btn" onClick={() => sim.setPaused(!snap.paused)}>{snap.paused ? 'Run' : 'Pause'}</button>
+        <button type="button" className="btn" onClick={onSave}>Save</button>
+        <button type="button" className="btn danger" onClick={onAbort}>Secure</button>
+      </div>
 
       <div className="console-grid">
         <aside className="panel contact-list">
-          <div className="panel-title">Contacts</div>
-          {snap.tracks.length === 0 ? <p className="hint">No tracks held.</p> : null}
-          {snap.tracks.map((tr) => (
-            <button
-              key={tr.id}
-              type="button"
-              className={`contact-row ${snap.selectedTrackId === tr.id ? 'selected' : ''} ${tr.master ? 'master' : ''}`}
-              onClick={() => sim.selectTrack(tr.id)}
-            >
-              <strong>{tr.number}</strong>
-              <span>{tr.lastBearing.toFixed(1)}°</span>
-              <span>{tr.classification}</span>
-              <span>{tr.lost ? 'LOST' : `${tr.lastSnr.toFixed(0)} dB`}</span>
-            </button>
-          ))}
+          <div className="panel-title">Track store</div>
+          <div className="track-store">
+            <table>
+              <thead>
+                <tr>
+                  <th>TN</th>
+                  <th>BRG</th>
+                  <th>CLASS</th>
+                  <th>SNR</th>
+                  <th>ST</th>
+                </tr>
+              </thead>
+              <tbody>
+                {snap.tracks.length === 0 ? (
+                  <tr>
+                    <td colSpan={5}>No tracks held.</td>
+                  </tr>
+                ) : null}
+                {snap.tracks.map((tr) => (
+                  <tr
+                    key={tr.id}
+                    className={`${snap.selectedTrackId === tr.id ? 'sel' : ''} ${tr.master ? 'master' : ''}`}
+                    onClick={() => sim.selectTrack(tr.id)}
+                  >
+                    <td>{tr.number}{tr.master ? ' M' : ''}</td>
+                    <td>{tr.lastBearing.toFixed(1)}°</td>
+                    <td>{tr.classification || '—'}</td>
+                    <td>{tr.lastSnr.toFixed(0)}</td>
+                    <td>{tr.lost ? 'LOST' : 'HOLD'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {selected ? (
-            <div className="btn-row">
+            <div className="track-actions">
               <button type="button" className="btn" onClick={() => sim.promoteMaster(selected.id)}>Promote master</button>
               <select value={classify} onChange={(e) => setClassify(e.target.value)}>
                 <option>Submarine</option>
@@ -176,14 +241,15 @@ export function Console(props: {
       </div>
 
       <footer className="statusbar">
-        <span>CSE {snap.own.courseDeg.toFixed(0)}°</span>
-        <span>SPD {snap.own.speedKt.toFixed(1)} kt</span>
-        <span>DEP {snap.own.depthM.toFixed(0)} m</span>
-        <span>SEABED {seabed.toFixed(0)} m</span>
-        <span>LAYER {snap.env.layerDepthM} m</span>
-        <span>SS {snap.env.seaState}</span>
-        <span>HULL {snap.own.health.toFixed(0)}%</span>
+        <span>CSE <b>{snap.own.courseDeg.toFixed(0)}°</b></span>
+        <span>SPD <b>{snap.own.speedKt.toFixed(1)} kt</b></span>
+        <span>DEP <b>{snap.own.depthM.toFixed(0)} m</b></span>
+        <span>SEABED <b>{seabed.toFixed(0)} m</b></span>
+        <span>LAYER <b>{snap.env.layerDepthM} m</b></span>
+        <span>SS <b>{snap.env.seaState}</b></span>
+        <span>HULL <b>{snap.own.health.toFixed(0)}%</b></span>
         {snap.own.cavitation ? <span className="lamp warn">CAVITATION</span> : <span className="lamp on">QUIET ENOUGH</span>}
+        <span style={{ marginLeft: 'auto' }}>TAB cycle · SPACE hold · 1–6 time</span>
       </footer>
     </div>
   )

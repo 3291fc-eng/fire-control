@@ -1,6 +1,8 @@
-# Submarine Fire Control
+# Fire Control V10.2
 
 A browser-based fire-control station for submarine operations. The console covers passive sonar, contact tracking, target motion analysis, weapon employment, ship control, communications and damage.
+
+Builder documentation, source map, and extension notes are in [BUILD.md](BUILD.md).
 
 ## Running the station
 
@@ -9,24 +11,26 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. A production build is available with `npm run build`, and `npm run preview` serves that build.
+The station is served on [http://127.0.0.1:1212/](http://127.0.0.1:1212/). A production build is available with `npm run build`, and `npm run preview` serves that build on the same port.
 
 ## Console layout
 
 The main station uses a four-part combat layout on desktop:
 
-- Left: contact list, about 240 pixels wide
-- Centre: the active plot or station display
-- Right: fire-control and ship panels, about 320 pixels wide
+- Top: identity bar, status tiles, Zulu clock, sensor-chain LEDs, time controls
+- Left: track store
+- Centre: numbered displays 01–08, including the PPI-style tactical plot
+- Right: ship, weapon, communications and damage panels
 - Bottom: the operations log and status bar
 
 On screens narrower than 980 pixels the panels stack so the same station remains usable on a tablet.
 
-Three display themes are available by applying a class to `body` or `#root`:
+Four display themes are available by applying a class to `body` or `#root`:
 
-- `theme-green` — classic green phosphor
-- `theme-amber` — amber phosphor
-- `theme-glass` — cyan and blue glass console
+- `theme-raf` — navy ops-room chrome with green phosphor scopes (default)
+- `theme-green` — classic P1 green phosphor console
+- `theme-amber` — P3 amber CRT
+- `theme-ice` — cold blue sector-ops console
 
 ## Features
 

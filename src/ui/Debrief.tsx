@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { scoreDebrief } from '../sim/scoring'
 import { formatTime } from '../sim/math'
 import type { SimSnapshot } from '../sim/types'
+import { MenuFrame } from './Chrome'
 import type { JSX } from 'react'
 
 export function Debrief(props: { snap: SimSnapshot; onMenu: () => void; onRetry: () => void }): JSX.Element {
@@ -9,8 +10,7 @@ export function Debrief(props: { snap: SimSnapshot; onMenu: () => void; onRetry:
   const [frame, setFrame] = useState(Math.max(0, props.snap.history.length - 1))
   const h = props.snap.history[frame]
   return (
-    <div className="menu">
-      <div className="menu-card wide">
+    <MenuFrame wide subtitle="Debrief">
         <h1 className="hero-title">Debrief</h1>
         <p>{props.snap.outcomeReason}</p>
         <div className="score-grid">
@@ -69,7 +69,6 @@ export function Debrief(props: { snap: SimSnapshot; onMenu: () => void; onRetry:
           <button type="button" className="btn primary" onClick={props.onRetry}>Repeat</button>
           <button type="button" className="btn" onClick={props.onMenu}>Menu</button>
         </div>
-      </div>
-    </div>
+    </MenuFrame>
   )
 }
