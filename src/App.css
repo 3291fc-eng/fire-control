@@ -1,0 +1,122 @@
+.menu-actions,
+.btn-row,
+.tube-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.drill-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.brief-text {
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+  line-height: 1.45;
+}
+
+.right-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  min-height: 0;
+}
+
+.right-stack .panel {
+  overflow: visible;
+  flex: 0 0 auto;
+}
+
+.right-stack .field {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.display-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.canvas-wrap.grow,
+.display-panel .canvas-wrap {
+  flex: 1;
+  min-height: 280px;
+}
+
+.hint,
+.tma-msg,
+.ekelund {
+  color: var(--fg-dim);
+  font-size: 0.85rem;
+}
+
+.weapon-screen {
+  height: 100%;
+  overflow: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.weapon-screen-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.weapon-screen .panel {
+  padding: 8px;
+  overflow: auto;
+}
+
+@media (max-width: 979px) {
+  .weapon-screen-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tma-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eam-card {
+  border: 1px solid var(--line);
+  padding: 8px;
+  margin-bottom: 8px;
+}
+
+.wide {
+  max-width: 1100px;
+}
+
+.spark,
+.replay {
+  background: var(--bg-inset);
+  color: var(--accent);
+}
+
+.layout-sonar-focus .console-grid {
+  grid-template-columns: 220px 1fr 260px;
+}
+
+.layout-weapons-focus .console-grid {
+  grid-template-columns: 200px 1fr 380px;
+}
+
+textarea {
+  width: 100%;
+  background: var(--bg-inset);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+}

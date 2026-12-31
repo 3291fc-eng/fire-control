@@ -1,0 +1,54 @@
+# Submarine Fire Control
+
+A browser-based fire-control station for submarine operations. The console covers passive sonar, contact tracking, target motion analysis, weapon employment, ship control, communications and damage.
+
+## Running the station
+
+```bash
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite. A production build is available with `npm run build`, and `npm run preview` serves that build.
+
+## Console layout
+
+The main station uses a four-part combat layout on desktop:
+
+- Left: contact list, about 240 pixels wide
+- Centre: the active plot or station display
+- Right: fire-control and ship panels, about 320 pixels wide
+- Bottom: the operations log and status bar
+
+On screens narrower than 980 pixels the panels stack so the same station remains usable on a tablet.
+
+Three display themes are available by applying a class to `body` or `#root`:
+
+- `theme-green` — classic green phosphor
+- `theme-amber` — amber phosphor
+- `theme-glass` — cyan and blue glass console
+
+## Features
+
+- Passive sonar with broadband waterfall, LOFAR tonals and bearing-time traces
+- Contact list with Sierra tracks and promotion to fire-control master tracks
+- Bearings-only tracking and target motion analysis, including two-leg manoeuvres and Ekelund ranging
+- Residual dot stack for judging solution quality
+- Geographic plot, bathymetry and periscope / ESM views
+- Weapon presets, tube state, wire guidance, run-to-enable and snapshot fire
+- Own-ship course, speed, depth, quiet running, cavitation, masts and emergency blow
+- Layer depth, convergence zones, shadow zones, self-noise and simplified sound propagation
+- Surface groups, helicopters, sonobuoys, mines and under-ice operations
+- Rules of engagement: weapons hold, tight or free
+- Communications, including Emergency Action Messages (EAMs) and launch drills
+- Damage control for fire, flooding, hot-run and reactor casualties
+- Preset drills across the GIUK Gap, Barents Sea, North Atlantic, South China Sea, Mediterranean and Arctic
+- Custom drill editor, glossary, platform database and scored debrief
+
+## Platforms and weapons
+
+Own-ship and contact data cover a wide set of submarines, escorts, merchants and weapons. Speeds, depths, tube counts and sensor figures are drawn from public navy fact files, encyclopaedias and defence reporting, and are rounded for use on the station.
+
+## Emergency Action Messages
+
+EAMs on the communications station are message traffic used for authentication and launch-drill procedure. Authenticators, two-person checks and launch sequences exist only inside this application.
