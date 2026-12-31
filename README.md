@@ -60,4 +60,4 @@ EAMs on the communications station are message traffic used for authentication a
 
 ## Archived source
 
-`woodside-firecontrol/` holds the imported Woodside Technology Fire Control 1.0 source set (desktop patch tools, Android and hub web editions). See `woodside-firecontrol/IMPORTED.md` for layout and contents.
+`woodside-firecontrol/` holds the imported Woodside Technology Fire Control 1.0 source set (desktop patch tools, Android and hub web editions). See `woodside-firecontrol/IMPORTED.md` for layout and contents. A GitHub Actions workflow builds `FireControl.exe` on Windows from the generated source.

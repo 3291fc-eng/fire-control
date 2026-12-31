@@ -1,0 +1,33 @@
+name: Build FireControl EXE
+
+on:
+  push:
+    branches: ['vibe/**']
+    paths:
+      - 'woodside-firecontrol/**'
+      - '.github/workflows/build-firecontrol-exe.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Generate FireControl.pyw from SkyControl 1.13 base
+        run: python woodside-firecontrol/tools/make_firecontrol.py
+      - name: Run Fire Control checks (networked SGP4 + PIP math)
+        continue-on-error: true
+        run: python woodside-firecontrol/tools/check_fc.py
+      - name: Install PyInstaller
+        run: pip install pyinstaller pillow websockets
+      - name: Build FireControl.exe
+        working-directory: woodside-firecontrol
+        run: pyinstaller --noconfirm --clean --name FireControl FireControl.pyw
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FireControl-windows-exe
+          path: woodside-firecontrol/dist/FireControl/FireControl.exe
